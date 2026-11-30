@@ -14,7 +14,7 @@
   function goal(x){return x.fx.artists?'Sons des artistes à la une':x.fx.genre?'Sons '+(GEN[x.fx.genre]||x.fx.genre):'Sons Rare ou mieux'}
   function hero(x){var p=(S.evp||{})[x.id]||0,cl=(S.evc||{})[x.id]||[],max=TIERS[2][0];
     var bar='<div class="evbar"><i style="width:'+Math.min(100,p/max*100)+'%"></i>'+TIERS.map(function(t,k){var ok=p>=t[0],got=cl.indexOf(k)>=0;
-      return '<button class="evt'+(ok?' ok':'')+(got?' got':'')+'" style="left:'+(t[0]/max*100)+'%" data-act="'+(ok&&!got?'evclaim':'')+'" data-t="'+k+'" '+(ok&&!got?'':'tabindex="-1"')+'><b>'+(got?'✓':t[0])+'</b><small>'+t[1]+'</small></button>'}).join('')+'</div>';
+      return '<button class="evt'+(ok?' ok':'')+(got?' got':'')+'" style="left:'+(t[0]/max*100)+'%" data-act="'+(ok&&!got?'evclaim':'')+'" data-t="'+k+'" '+(ok&&!got?'':'tabindex="-1"')+'><b>'+(got?ICN('check'):t[0])+'</b><small>'+t[1]+'</small></button>'}).join('')+'</div>';
     return '<div class="evhero" style="--evbg:'+x.bg+'"><div class="evtop"><span class="evk"><i class="ldot"></i>En cours</span><span class="evtime">Fin dans <b data-until="'+x.e+'">'+dur(new Date(x.e)-now())+'</b></span></div>'
       +avs(x,'big')+'<h3>'+esc(x.n)+'</h3><p>'+esc(x.d)+'</p>'
       +'<div class="evfx">'+effects(x).map(function(e){return '<div><b>'+e[0]+'</b><small>'+e[1]+'</small></div>'}).join('')+'</div>'

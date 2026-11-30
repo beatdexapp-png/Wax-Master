@@ -15,7 +15,7 @@
     +'<div class="lbform"><span class="lbl">Rejoindre avec un code</span><div class="lbrow"><input id="lbc" maxlength="6" placeholder="Code à 6 caractères" autocomplete="off" autocapitalize="characters"><button class="gbtn" data-act="lbjoin">Rejoindre</button></div></div>'
     +'<span class="lbl">Classement de la semaine</span>'+top(D.top)}
   function mine(){var L=D.label,cl=L.claimed||[],max=NEED[2];
-    var bar='<div class="evbar lbbar"><i style="width:'+Math.min(100,L.week/max*100)+'%"></i>'+NEED.map(function(v,k){var ok=L.week>=v,got=cl.indexOf(k)>=0;return '<button class="evt'+(ok?' ok':'')+(got?' got':'')+'" style="left:'+(v/max*100)+'%" data-act="'+(ok&&!got?'lbclaim':'')+'" data-t="'+k+'"><b>'+(got?'✓':(v/1000)+'k')+'</b><small>'+REW[k]+'</small></button>'}).join('')+'</div>';
+    var bar='<div class="evbar lbbar"><i style="width:'+Math.min(100,L.week/max*100)+'%"></i>'+NEED.map(function(v,k){var ok=L.week>=v,got=cl.indexOf(k)>=0;return '<button class="evt'+(ok?' ok':'')+(got?' got':'')+'" style="left:'+(v/max*100)+'%" data-act="'+(ok&&!got?'lbclaim':'')+'" data-t="'+k+'"><b>'+(got?ICN('check'):(v/1000)+'k')+'</b><small>'+REW[k]+'</small></button>'}).join('')+'</div>';
     return head('Mon label')
       +'<div class="lbhero" style="--lc:'+esc(L.color)+'">'+badge(L,'big')+'<div><h3>'+esc(L.name)+'</h3><small>#'+L.rank+' cette semaine · '+D.label.members.length+'/20 membres</small></div></div>'
       +'<div class="lbweek"><div><span class="lbl">Points de la semaine</span><b>'+n(L.week)+'</b></div><div><span class="lbl">Depuis la création</span><b>'+n(L.pts)+'</b></div></div>'

@@ -26,7 +26,7 @@
   var PL={i:0,play:null};
   function plHTML(){var L=pls();if(PL.i>=L.length)PL.i=0;var P=L[PL.i];
     return head('Favoris et playlists')
-      +'<div class="chips l5plc">'+L.map(function(p,i){return '<button class="chip" data-l5="plsel" data-i="'+i+'" aria-pressed="'+(i===PL.i)+'">'+(p.fav?'★ ':'')+e(p.n)+' · '+p.ids.length+'</button>'}).join('')+(L.length<21?'<button class="chip" data-l5="plnew">+ Nouvelle</button>':'')+'</div>'
+      +'<div class="chips l5plc">'+L.map(function(p,i){return '<button class="chip" data-l5="plsel" data-i="'+i+'" aria-pressed="'+(i===PL.i)+'">'+(p.fav?ICN('starf')+' ':'')+e(p.n)+' · '+p.ids.length+'</button>'}).join('')+(L.length<21?'<button class="chip" data-l5="plnew">+ Nouvelle</button>':'')+'</div>'
       +(P.ids.length?'<div class="row l5plr"><button class="pbtn" data-l5="plplay">'+(PL.play?'Arrêter l’écoute':'Écouter les extraits')+'</button>'+(P.fav?'':'<button class="gbtn" data-l5="plren">Renommer</button><button class="gbtn" data-l5="pldel">Supprimer</button>')+'</div>'
         +'<div class="l5grid">'+P.ids.map(function(id,k){return '<div class="l5it'+(PL.play&&PL.play.i===PL.i&&PL.play.k===k?' on':'')+'"><button class="l5tile" data-act="see" data-id="'+id+'">'+tileHTML(CC()[id],{nocount:1})+'</button><button class="l5x" data-l5="plrm" data-id="'+id+'" aria-label="Retirer">'+ICON.x+'</button></div>'}).join('')+'</div>'
        :'<div class="l5empty"><b>'+(P.fav?'Pas encore de favori':'Playlist vide')+'</b><p class="cap">Dans la fiche d’un son, touche '+(P.fav?'« Favori »':'« + Playlist »')+'.</p></div>')}
@@ -34,7 +34,7 @@
   function plPaint(){var b=box('l5pl');if(b)b.innerHTML=plHTML()}
   function addHTML(id){var c=CC()[id],L=pls();
     return head('Ajouter à une playlist')+'<p class="cap">'+e(c.t)+' · '+e(c.a)+'</p><div class="l5list">'+L.map(function(p,i){var inn=p.ids.indexOf(id)>=0;
-      return '<button class="l5li" data-l5="pladd" data-i="'+i+'" data-id="'+id+'" aria-pressed="'+inn+'"><span><b>'+(p.fav?'★ ':'')+e(p.n)+'</b><small>'+p.ids.length+' son'+(p.ids.length>1?'s':'')+'</small></span><em>'+(inn?'✓':'+')+'</em></button>'}).join('')+'</div>'
+      return '<button class="l5li" data-l5="pladd" data-i="'+i+'" data-id="'+id+'" aria-pressed="'+inn+'"><span><b>'+(p.fav?ICN('starf')+' ':'')+e(p.n)+'</b><small>'+p.ids.length+' son'+(p.ids.length>1?'s':'')+'</small></span><em>'+(inn?ICN('check'):ICN('plus'))+'</em></button>'}).join('')+'</div>'
       +(L.length<21?'<div class="lbrow l5new"><input id="l5pn" maxlength="30" placeholder="Nouvelle playlist" autocomplete="off"><button class="gbtn" data-l5="plmk" data-id="'+id+'">Créer</button></div>':'')}
   function plAdd(i,id){var p=pls()[i];if(!p)return;var k=p.ids.indexOf(id);if(k>=0)p.ids.splice(k,1);else{if(p.ids.length>=200){toast('200 sons au plus par playlist');return}p.ids.unshift(id)}save()}
   /* écoute : les extraits l'un après l'autre (un son sans extrait est passé) */
@@ -62,12 +62,12 @@
   async function wishLoad(){if(W||!on())return W;var L=await rpc('wish_list',{p_mark:false},true);W=new Set((L||[]).map(function(x){return x.id}));return W}
   function deco(id){var c=CC()[id],pop=document.querySelector('#dd .pop');if(!c||!pop||pop.querySelector('.l5row'))return;
     var nn=S.owned[id]||0,f=isFav(id);
-    var h='<div class="row l5row"><button class="gbtn" data-l5="fav" data-id="'+id+'" aria-pressed="'+f+'">'+(f?'★ Favori':'☆ Favori')+'</button><button class="gbtn" data-l5="addpl" data-id="'+id+'">+ Playlist</button>';
-    if(on()&&!nn)h+='<button class="gbtn" data-l5="wtog" data-id="'+id+'" aria-pressed="'+!!(W&&W.has(id))+'">'+(W&&W.has(id)?'Souhait enregistré ✓':'Préviens-moi à la Bourse')+'</button>';
+    var h='<div class="row l5row"><button class="gbtn" data-l5="fav" data-id="'+id+'" aria-pressed="'+f+'">'+(f?ICN('starf')+' Favori':ICN('star')+' Favori')+'</button><button class="gbtn" data-l5="addpl" data-id="'+id+'">+ Playlist</button>';
+    if(on()&&!nn)h+='<button class="gbtn" data-l5="wtog" data-id="'+id+'" aria-pressed="'+!!(W&&W.has(id))+'">'+(W&&W.has(id)?'Souhait enregistré '+ICN('check'):'Préviens-moi à la Bourse')+'</button>';
     if(on()&&nn>1&&c.r<5)h+='<button class="gbtn" data-l5="fuse" data-r="'+c.r+'">Fusionner</button>';
     h+='</div>'+(on()?'<p class="cap l5ed" id="l5ed" data-id="'+id+'" hidden></p>':'');
     var rows=pop.querySelectorAll('.row'),last=rows[rows.length-1];if(last)last.insertAdjacentHTML('afterend',h);else pop.insertAdjacentHTML('beforeend',h);
-    if(on()){edLine(id);if(!nn&&!W)wishLoad().then(function(){var b=pop.querySelector('[data-l5="wtog"]');if(b&&W&&W.has(id)){b.setAttribute('aria-pressed','true');b.textContent='Souhait enregistré ✓'}})}}
+    if(on()){edLine(id);if(!nn&&!W)wishLoad().then(function(){var b=pop.querySelector('[data-l5="wtog"]');if(b&&W&&W.has(id)){b.setAttribute('aria-pressed','true');b.innerHTML='Souhait enregistré '+ICN('check')+''}})}}
   var see0=window.see;if(typeof see0==='function')window.see=function(id){var r=see0.apply(this,arguments);try{deco(id)}catch(x){}return r};
 
   /* ---------- 34. fusion de doublons ---------- */
@@ -144,7 +144,7 @@
     return '<section class="l5ch l5chc glass'+(done?' ok':'')+'"><div class="l5chh"><span class="lbl">Défi de la semaine</span><small>Fin '+e(fin(x.end))+'</small></div><b>'+e(d.t)+'</b>'
       +'<div class="l5bar" style="--p:'+p+'"><i></i></div><p class="l5chn"><b>'+n(x.n)+'</b> / '+n(x.goal)+' '+e(d.u)+' · toi : '+n(x.me)+'</p>'
       +'<p class="cap">Pour chaque membre qui a participé (au moins '+x.need+') : +3 drops et +200 wax coins.</p>'
-      +(x.got?'<button class="gbtn" disabled>Récupéré ✓</button>':'<button class="pbtn" data-l5="chclaim"'+(done&&ok?'':' disabled')+'>'+(done?(ok?'Récupérer +3 drops et +200':'Participe encore : '+x.me+'/'+x.need):'Objectif pas encore atteint')+'</button>')+'</section>'}
+      +(x.got?'<button class="gbtn" disabled>Récupéré '+ICN('check')+'</button>':'<button class="pbtn" data-l5="chclaim"'+(done&&ok?'':' disabled')+'>'+(done?(ok?'Récupérer +3 drops et +200':'Participe encore : '+x.me+'/'+x.need):'Objectif pas encore atteint')+'</button>')+'</section>'}
   async function chalFill(b){if(!CH.d||Date.now()-CH.at>30e3){if(CH.busy)return;CH.busy=true;var r=await rpc('l5_chal_me',{},true);CH.busy=false;if(!r)return;CH.d=r;CH.at=Date.now()}
     var s=b.querySelector('.l5ch');if(s)s.outerHTML=chalHTML(CH.d)}
   function chalMount(){var b=sh.querySelector('.lbsh');if(!b||!on()||b.querySelector('.l5ch'))return;var a=b.querySelector('.lbweek')||b.querySelector('.lbintro');if(!a)return;
@@ -155,9 +155,9 @@
   var DS={d:null,busy:false};
   function inv(){return (DS.d&&DS.d.invite)||INV}
   function discHTML(){var cl=on()&&S.l5.disc,c=DS.d&&DS.d.code;
-    return '<section class="hj-c l5ds glass"><div class="hj-h"><span class="hb-i l5dsi">'+DI+'</span><div><b>'+(cl?'Discord : tes 5 drops sont arrivés ✓':on()?'Rejoins le Discord, gagne 5 drops':'Le Discord de WaxDrop')+'</b><small>'+(cl?'Merci d’être là':on()?'Une fois par compte':'Échanges, gros tirages, idées')+'</small></div></div>'
+    return '<section class="hj-c l5ds glass"><div class="hj-h"><span class="hb-i l5dsi">'+DI+'</span><div><b>'+(cl?'Discord : tes 5 drops sont arrivés '+ICN('check'):on()?'Rejoins le Discord, gagne 5 drops':'Le Discord de WaxDrop')+'</b><small>'+(cl?'Merci d’être là':on()?'Une fois par compte':'Échanges, gros tirages, idées')+'</small></div></div>'
       +(cl?'<a class="gbtn" href="'+inv()+'" target="_blank" rel="noopener">Ouvrir le Discord</a>'
-       :on()?'<ol class="l5st"><li>Rejoins le serveur WaxDrop</li><li>Poste ton code dans <b>#récupère-tes-drops</b></li><li>Le bot répond ✅ : tes 5 drops arrivent dans la minute</li></ol>'
+       :on()?'<ol class="l5st"><li>Rejoins le serveur WaxDrop</li><li>Poste ton code dans <b>#récupère-tes-drops</b></li><li>Le bot répond avec une coche verte : tes 5 drops arrivent dans la minute</li></ol>'
           +'<div class="l5code"><b>'+(c?e(c):'…')+'</b><button class="gbtn" data-l5="dscopy"'+(c?'':' disabled')+'>Copier</button></div>'
           +'<a class="pbtn" href="'+inv()+'" target="_blank" rel="noopener">Rejoindre le Discord</a><p class="cap">Compte Discord créé il y a plus de 7 jours. Une fois par compte WaxDrop et une fois par compte Discord.</p>'
        :'<a class="pbtn" href="'+inv()+'" target="_blank" rel="noopener">Rejoindre le Discord</a>')+'</section>'}
@@ -172,7 +172,7 @@
     if(typeof tab==='undefined')return;
     if(tab==='ouvrir'||(tab==='shop'&&shopSub==='jour')){if(on()){if(FD.L.length)paintFeed();if(Date.now()-FD.at>25e3)feedLoad()}}
     if(document.querySelector('.v-bx')&&on()){paintUp();upLoad()}
-    if(tab==='collection'||document.querySelector('.v-col')){var vh=document.querySelector('.v-col .vh');if(vh&&!document.querySelector('.v-col .l5cb'))vh.insertAdjacentHTML('afterend','<div class="l5cb"><button class="gbtn sm" data-l5="pl">★ Favoris et playlists</button>'+(on()?'<button class="gbtn sm" data-l5="fuse">Fusion</button>':'')+'</div>')}
+    if(tab==='collection'||document.querySelector('.v-col')){var vh=document.querySelector('.v-col .vh');if(vh&&!document.querySelector('.v-col .l5cb'))vh.insertAdjacentHTML('afterend','<div class="l5cb"><button class="gbtn sm" data-l5="pl">'+ICN('starf')+' Favoris et playlists</button>'+(on()?'<button class="gbtn sm" data-l5="fuse">Fusion</button>':'')+'</div>')}
     var j=document.querySelector('.v-jour');if(j&&!j.querySelector('.l5ds')){var col=j.querySelectorAll('.hj-col')[1];if(col)col.insertAdjacentHTML('afterbegin',discHTML());dsLoad()}
     if(on()){edMine();
       /* retouches 08/11 : plus de message « N°001 » après Continuer (2 tirages sur 3 sont des N°001, il gênait le drop suivant) ; le numéro reste dans la fiche du son */ED.n1=[];
@@ -181,8 +181,8 @@
   var r0=window.render;if(typeof r0==='function')window.render=function(){var x=r0.apply(this,arguments);try{after()}catch(er){}return x};
   setInterval(function(){if(on()&&!document.hidden&&!reveal&&(tab==='ouvrir'||(tab==='shop'&&shopSub==='jour')))feedLoad()},30e3);
 
-  window.L5={on:on,serGot:serGot,sc:function(){var h='<button class="hj-s" data-l5="pl"><span class="hb-i">★</span><span><b>Favoris et playlists</b><small>'+pls().reduce(function(s,p){return s+p.ids.length},0)+' sons rangés</small></span></button>';
-      if(on())h+='<button class="hj-s" data-l5="fuse"><span class="hb-i">⚗</span><span><b>Fusion</b><small>5 doubles → 1 son</small></span></button><button class="hj-s" data-l5="wish"><span class="hb-i">◎</span><span><b>Liste de souhaits</b><small>'+(S.l5.wh?S.l5.wh+' nouveauté'+(S.l5.wh>1?'s':''):'Prévenu à la Bourse')+'</small></span></button>';
+  window.L5={on:on,serGot:serGot,sc:function(){var h='<button class="hj-s" data-l5="pl"><span class="hb-i">'+ICN('starf')+'</span><span><b>Favoris et playlists</b><small>'+pls().reduce(function(s,p){return s+p.ids.length},0)+' sons rangés</small></span></button>';
+      if(on())h+='<button class="hj-s" data-l5="fuse"><span class="hb-i">'+ICN('flask')+'</span><span><b>Fusion</b><small>5 doubles → 1 son</small></span></button><button class="hj-s" data-l5="wish"><span class="hb-i">◎</span><span><b>Liste de souhaits</b><small>'+(S.l5.wh?S.l5.wh+' nouveauté'+(S.l5.wh>1?'s':''):'Prévenu à la Bourse')+'</small></span></button>';
       return h},
     disc:dsOpen,pl:plOpen,fuse:fuOpen,wish:wiOpen};
 
@@ -190,7 +190,7 @@
     var a=t.dataset.l5||t.dataset.act,id=t.dataset.id;
     if(a==='l5disc'||a==='disc'){dsOpen();return}
     if(a==='l5pl'||a==='pl'){plOpen();return}
-    if(a==='fav'){var f=pls()[0].ids,i=f.indexOf(id);if(i>=0)f.splice(i,1);else{if(f.length>=200){toast('200 favoris au plus');return}f.unshift(id)}save();var on1=f.indexOf(id)>=0;t.setAttribute('aria-pressed',on1);t.textContent=on1?'★ Favori':'☆ Favori';toast(on1?'Ajouté aux favoris':'Retiré des favoris');return}
+    if(a==='fav'){var f=pls()[0].ids,i=f.indexOf(id);if(i>=0)f.splice(i,1);else{if(f.length>=200){toast('200 favoris au plus');return}f.unshift(id)}save();var on1=f.indexOf(id)>=0;t.setAttribute('aria-pressed',on1);t.innerHTML=on1?ICN('starf')+' Favori':ICN('star')+' Favori';toast(on1?'Ajouté aux favoris':'Retiré des favoris');return}
     if(a==='addpl'){closeCard();sheet('l5add','Ajouter à une playlist',addHTML(id));return}
     if(a==='pladd'){plAdd(+t.dataset.i,id);var b=box('l5add');if(b)b.innerHTML=addHTML(id);return}
     if(a==='plmk'){var inp=sh.querySelector('#l5pn'),nm=(inp&&inp.value||'').trim().slice(0,30);if(!nm){toast('Donne un nom à la playlist');return}pls().push({n:nm,ids:id?[id]:[]});save();if(id){var b2=box('l5add');if(b2)b2.innerHTML=addHTML(id);toast('Playlist créée')}else{PL.i=pls().length-1;plPaint()}return}
@@ -209,7 +209,7 @@
     if(a==='fugo'){fuGo();return}
     if(a==='fuagain'){FU.res=null;fuPaint();return}
     if(a==='wish'){wiOpen();return}
-    if(a==='wtog'){t.disabled=true;var r=await rpc('wish_toggle',{p_card:id});t.disabled=false;if(!r)return;if(!W)W=new Set();if(r.on)W.add(id);else W.delete(id);t.setAttribute('aria-pressed',!!r.on);t.textContent=r.on?'Souhait enregistré ✓':'Préviens-moi à la Bourse';toast(r.on?'Tu seras prévenu quand ce son arrive à la Bourse':'Souhait retiré');return}
+    if(a==='wtog'){t.disabled=true;var r=await rpc('wish_toggle',{p_card:id});t.disabled=false;if(!r)return;if(!W)W=new Set();if(r.on)W.add(id);else W.delete(id);t.setAttribute('aria-pressed',!!r.on);t.innerHTML=r.on?'Souhait enregistré '+ICN('check'):'Préviens-moi à la Bourse';toast(r.on?'Tu seras prévenu quand ce son arrive à la Bourse':'Souhait retiré');return}
     if(a==='wirm'){var r2=await rpc('wish_toggle',{p_card:id});if(r2&&r2.on)await rpc('wish_toggle',{p_card:id});wiOpen();return}
     if(a==='wibuy'){t.disabled=true;var r3=await ECO.op('bbuy',{id:id});if(!r3){t.disabled=false;return}toast('Acheté · '+n(r3.price)+' wax coins');wiOpen();return}
     if(a==='chclaim'){t.disabled=true;var r4=await rpc('l5_chal_claim');if(!r4){t.disabled=false;return}CH.d=r4;CH.at=Date.now();var s=sh.querySelector('.l5ch');if(s)s.outerHTML=chalHTML(r4);if(window.ECO&&ECO.sync)ECO.sync(true);if(typeof rewardPop==='function')rewardPop({maxi:3,coins:200});return}

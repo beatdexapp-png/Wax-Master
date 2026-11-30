@@ -15,7 +15,11 @@
   SB.key=function(k){k=k||'';if(!k)return 'sp-tout';
     if(k.indexOf('st:')===0)return ST[k.slice(3)]?'st-'+ST[k.slice(3)]:'sp-tout';
     if(k.indexOf('era:')===0)return /^(1960|1990|2000|2010|2020)$/.test(k.slice(4))?'era-'+k.slice(4):'sp-tout';
+    if(k.indexOf('ni:')===0)return NI[k.slice(3)]?'ni-'+k.slice(3):'sp-tout';
     if(/^(or|diamant|ultra|tout)$/.test(k))return 'sp-'+k;return 'sp-tout'};
+  /* 30/11 : drops de niche, photos de concert à licence libre (crédits : /credits.html) ; couleur de lumière du vinyle par scène */
+  var NI={'drill-fr':'#7f8cff','drill-uk':'#5fa8ff','drill-us':'#4f7dff','boom-bap':'#e8b04a','old-school':'#ffb35a','underground':'#9aa3b5','cloud-rap':'#a9c8ff','rage':'#ff3b5c','trap-atl':'#c06bff','detroit':'#3fe0ff','memphis':'#d04a4a','sud-us':'#a86bff','g-funk':'#5fd36b','grime':'#7dff9a','rap-belge':'#ffd24a','rap-marseille':'#4fd1ff','afro':'#ffa23a','rnb-alt':'#b46bff','pop-urbaine':'#ff8fc8','plugg':'#ff9ad8','rap-quebecois':'#7fa7ff'};
+  for(var nk in NI)COL['ni-'+nk]=NI[nk];
   function col(f){return COL[f.replace(/^(st|sp)-/,'')]||COL[f]||'#ff5f86'}
   SB.src=function(f,big){return '/img/drops/'+f+'-'+(big?480:240)+'.webp'};
   SB.il=function(n){return '/img/il/'+n+'-960.webp'};

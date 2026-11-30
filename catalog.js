@@ -4,7 +4,7 @@
   var URL='https://ptoncebyqakclxqnmlzk.supabase.co',KEY='sb_publishable_6-9wecVefsCjpqMPnh9Afg_-x-PIjhv',CK='td-catalog-v2';
   window.CATIMG={a:{},b:{},s:{}};window.CATV=null;
   try{localStorage.removeItem('td-catalog-v1')}catch(e){}
-  function key(s){return s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+  var NA=/[^\x00-\x7f]/;function key(s){return (NA.test(s)?s.normalize('NFD').replace(/[̀-ͯ]/g,''):s).toLowerCase().replace(/[^a-z0-9]/g,'')}
   var G={'rap-fr':'FR','rap-us':'US','rap-uk':'UK','global':'Monde'};
   function merge(dump){
     if(!dump||!Array.isArray(dump.a)||typeof RAW==='undefined')return;

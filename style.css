@@ -3129,3 +3129,12 @@ body.lite .v-open .obar .pbtn[data-act=open],body.lite .v-open .obar .pbtn[data-
 .ytw{width:100%;margin:4px 0 2px}
 .ytw iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000}
 .ytw p{margin:6px 0 0;font-size:11px;opacity:.55;text-align:center}
+
+/* 30/11 : drops de niche, mention des crédits photo */
+.l4-cr{margin:18px 2px 4px;font-size:12px;color:var(--fg2)}.l4-cr a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.ic-i{width:1.05em;height:1.05em;vertical-align:-.16em;display:inline-block;flex:none}
+.ofx i svg{width:1em;height:1em}
+/* 30/11 perf : rayons du drop. Le masque ne laisse voir qu'un disque de 34,5vmax de rayon : calque réduit de 150vmax à 80vmax
+   (3,5 fois moins de pixels à composer), mêmes rayons à l'écran (masque recalculé : 6 % → 11,25 %, 46 % → 86,25 %). */
+.grays{width:80vmax!important;height:80vmax!important;margin:-40vmax 0 0 -40vmax!important}
+.grays i{-webkit-mask:radial-gradient(closest-side,#000 11.25%,transparent 86.25%);mask:radial-gradient(closest-side,#000 11.25%,transparent 86.25%)}

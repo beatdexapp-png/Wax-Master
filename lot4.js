@@ -19,6 +19,8 @@
     (o.sorties||[]).some(function(x){var B=RW[x.alk];if(B){L.push({k:'alb:'+x.alk,n:B.t,s:'Sortie de la semaine · '+B.a+' · 2 sons garantis',g:'une',img:B.img});return true}});
     (o.styles||[]).forEach(function(x){L.push({k:'st:'+x.k,n:typeof styN==='function'?styN(x.k):x.k,s:f(x.n)+' sons',g:'st'})});
     (o.eras||[]).forEach(function(x){if(ERA[x.k])L.push({k:'era:'+x.k,n:ERA[x.k],s:f(x.n)+' sons',g:'era'})});
+    /* 30/11 : drops de niche (drill FR, boom bap…), liste et nombres donnés par le serveur (table drop_niches) */
+    (o.niches||[]).forEach(function(x){if(x&&x.k)L.push({k:'ni:'+x.k,n:x.n,s:f(x.c)+' sons · '+(x.s||''),sub:x.s||'',g:'ni'})});
     return L;
   }
   function cur(){var L=list();return L.filter(function(x){return x.k===L4.sel})[0]||L[0]}
@@ -31,14 +33,14 @@
   function openBar(){
     var c=cur(),g=pity(),R=typeof RAR!=='undefined'?RAR:[],n=list().length,rc=(R[4]||{}).c||'#ff5f86',nm=R[4]?R[4].n:'Mythique',near=g.left<=5;
     /* retouches 08/11 (2) : sous le drop, deux carrés côte à côte : « Choisir un drop » (tous les drops) et « Garantie Mythique » (drops restants) */
-    return '<div class="l4b l4-duo"><button class="l4-sq l4-sqd glass" data-l4="panel" aria-haspopup="dialog" aria-label="Choisir un drop parmi '+n+', drop choisi : '+e(c.n)+'"><span class="l4-sqi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></span><em class="l4-sqn">'+n+'</em><span class="l4-sqt"><b>Choisir un drop</b><small>'+e(c.n)+'</small></span></button>'+
+    return '<div class="l4b l4-duo"><button class="l4-sq l4-sqd glass" data-l4="panel" aria-haspopup="dialog" aria-label="Choisir un drop parmi '+n+', drop choisi : '+e(c.n)+'"><span class="l4-sqi" aria-hidden="true"><svg viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg></span><em class="l4-sqn">'+n+'</em><span class="l4-sqt"><b>Choisir un drop</b><small>'+e(c.n)+'</small></span></button>'+
       '<button class="l4-sq l4-sqg glass'+(near?' near':'')+'" data-l4="odds" style="--p:'+g.p.toFixed(3)+';--rc:'+rc+'" aria-label="'+nm+' garanti dans '+g.left+' drop'+(g.left>1?'s':'')+', voir les chances"><span class="l4-ring" aria-hidden="true"><b>'+g.left+'</b></span><span class="l4-gem" aria-hidden="true"></span><span class="l4-sqt"><b>Garantie '+e(nm)+'</b><small>dans '+g.left+' drop'+(g.left>1?'s':'')+'</small></span></button></div>';
   }
   function panel(){
     if(typeof closeMenu==='function')closeMenu();menuPage='l4';
     var L=list(),grp=function(g,t){var x=L.filter(function(b){return b.g===g});return x.length?'<h3 class="l4-h">'+t+'</h3><div class="l4-gr'+(g!=='une'?' l4-ch':'')+'">'+x.map(function(b){return '<button class="l4-o'+(window.SB?' l4-pk':'')+(b.k===cur().k?' on':'')+'" data-l4b="'+e(b.k)+'" aria-pressed="'+(b.k===cur().k)+'">'+(window.SB?SB.dpk(b.k,{u:b.img}):g==='une'?'<span class="l4-im"'+(b.img?' style="background-image:url(&quot;'+e(b.img)+'&quot;)"':'')+'></span>':'')+'<span><b>'+e(b.n)+'</b><small>'+e(b.s)+'</small></span></button>'}).join('')+'</div>':''};
     sh.innerHTML='<div class="scrim" data-act="mclose"></div><div class="sheet glass l4-sh" role="dialog" aria-label="Choisir un drop"><div class="grab"></div><div class="shh"><h2>Choisir un drop</h2><button class="gbtn sq" data-act="mclose" aria-label="Fermer">'+ICON.x+'</button></div>'+
-      '<p class="cap" style="text-align:left">Même prix, mêmes chances de rareté. Le booster choisit seulement d’où viennent les sons.</p>'+grp('une','À la une')+grp('st','Styles')+grp('era','Époques')+'</div>';
+      '<p class="cap" style="text-align:left">Même prix, mêmes chances de rareté. Le booster choisit seulement d’où viennent les sons.</p>'+grp('une','À la une')+grp('ni','Scènes')+grp('st','Styles')+grp('era','Époques')+(L.some(function(b){return b.g==='ni'})?'<p class="l4-cr">Photos de concert sous licence libre · <a href="/credits.html" target="_blank" rel="noopener">crédits</a></p>':'')+'</div>';
   }
   function odds(){
     if(typeof closeMenu==='function')closeMenu();menuPage='l4';
@@ -51,7 +53,9 @@
   }
 
   /* ---------- page Aujourd'hui : boosters du jour ---------- */
-  L4.jour=function(){if(!on())return '';var L=list().filter(function(b){return b.g==='une'&&b.k});if(!L.length)return '';
+  L4.jour=function(){if(!on())return '';var A=list(),L=A.filter(function(b){return b.g==='une'&&b.k});
+    /* 30/11 : une scène (drop de niche) mise en avant chaque jour, la même pour tout le monde */
+    var N=A.filter(function(b){return b.g==='ni'});if(N.length){var d=Math.floor((Date.now()+36e5)/864e5);var z=N[d%N.length];L.push({k:z.k,n:z.n,s:'Scène du jour · '+z.sub,img:z.img})}if(!L.length)return '';
     return '<section class="hj-c glass"><div class="hj-h"><div><b>Boosters du jour</b><small>Même prix qu’un drop normal, ou avec un drop gratuit</small></div></div><div class="l4-gr">'+L.map(function(b){return '<button class="l4-o" data-l4b="'+e(b.k)+'" data-l4go="1">'+(window.SB?SB.dpk(b.k,{u:b.img,cls:'dpk-xs'}):'<span class="l4-im"'+(b.img?' style="background-image:url(&quot;'+e(b.img)+'&quot;)"':'')+'></span>')+'<span><b>'+e(b.n)+'</b><small>'+e(b.s)+'</small></span></button>'}).join('')+'</div></section>'};
 
   /* ---------- parrainage : paliers à badge, filleuls en cours ---------- */

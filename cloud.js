@@ -63,8 +63,12 @@
   /* Page de connexion (refonte 07/11/2026) : à gauche la promesse et de vraies pochettes du jeu, à droite la carte de verre.
      Sur téléphone, la carte passe sous la promesse. Les champs, identifiants et messages sont les mêmes qu'avant. */
   var gsw=false;
+  /* 30/11 perf : la page d'accueil est redessinée 2 à 3 fois au chargement ; les 3 pochettes ne sont calculées qu'une fois par jour (balayage de ~78 000 sons) */
+  var FANC=null,FANK='';
   function gateFan(){
     if(typeof CARDS==='undefined'||!CARDS.length||typeof RAR==='undefined')return '';
+    var fk=new Date().toDateString()+'|'+CARDS.length;if(FANK===fk&&FANC!==null)return FANC;FANK=fk;return FANC=gateFan0()}
+  function gateFan0(){
     /* lot 2 : trois styles différents chaque jour (rap, puis pop, rock, électro, afro…), plus seulement du rap */
     var by={},seen={};CARDS.forEach(function(c){if(c.img&&c.r>=3&&!seen[c.a]){seen[c.a]=1;var g=c.st==='Rap'?'Rap':c.st;(by[g]=by[g]||[]).push(c)}});
     var d=new Date(),k=d.getFullYear()*400+d.getMonth()*31+d.getDate();

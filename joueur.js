@@ -4,7 +4,7 @@
 (function(){
   if(!window.CL||!CL.sb)return;
   var sb=CL.sb;
-  var HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+  var HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5" /></svg>';
   function n(v){return (v||0).toLocaleString('fr-FR')}
   function missing(err){return !!err&&(err.code==='PGRST202'||/Could not find the function|does not exist/i.test(err.message||''))}
 
