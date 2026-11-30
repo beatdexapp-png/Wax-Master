@@ -27,13 +27,13 @@
     /* numéro d'exemplaire (si le serveur en a donné un) et numéro de la carte dans le jeu */
     var ser=(typeof S!=='undefined'&&S.ser&&S.ser[c.id])?'N° '+String(S.ser[c.id]).padStart(3,'0'):'',no=c.no?'Carte '+c.no.toLocaleString('fr-FR')+' / '+CARDS.length.toLocaleString('fr-FR'):'';
     var meta=[ser,no].filter(Boolean).join('   ·   ');if(meta){x.fillStyle='rgba(255,255,255,.5)';x.font='600 34px "Geist Mono", ui-monospace, monospace';x.fillText(meta,W/2,1380+L.length*100+100)}
-    x.fillStyle='rgba(255,255,255,.55)';x.font='600 40px "Geist Mono", ui-monospace, monospace';x.fillText('waxdrop.fr',W/2,1810);
+    x.fillStyle='rgba(255,255,255,.55)';x.font='600 40px "Geist Mono", ui-monospace, monospace';x.fillText(location.hostname==='waxdrop.fr'?'waxdrop.fr':location.host,W/2,1810);
     return new Promise(function(ok,ko){try{cv.toBlob(function(b){b?ok(b):ko(new Error('blob'))},'image/png')}catch(e){ko(e)}});
   }
   window.shareCard=async function(c){
     if(!c)return;toast('Préparation de l’image…');
     var blob;try{blob=await draw(c,true)}catch(e){try{blob=await draw(c,false)}catch(e2){blob=null}}
-    var text='Je viens de drop '+c.t+' de '+c.a+' ('+RAR[c.r].n+') sur WaxDrop',url='https://waxdrop.fr';
+    var text='Je viens de drop '+c.t+' de '+c.a+' ('+RAR[c.r].n+') sur WaxDrop',url=location.origin;
     try{
       if(blob){var f=new File([blob],'waxdrop-'+(c.t||'drop').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'.png',{type:'image/png'});
         if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],text:text+' '+url});return}}

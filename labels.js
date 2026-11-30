@@ -37,7 +37,7 @@
     if(a==='label'){e.stopPropagation();open();return}
     if(!/^lb/.test(a))return;e.stopPropagation();
     if(a==='lbcol'){col=t.dataset.c;sh.querySelectorAll('.lbc').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.c===col)});return}
-    if(a==='lbshare'){var code=D.label.code,txt='Rejoins mon label '+D.label.name+' sur WaxDrop avec le code '+code+' : waxdrop.fr';
+    if(a==='lbshare'){var code=D.label.code,txt='Rejoins mon label '+D.label.name+' sur WaxDrop avec le code '+code+' : '+(location.hostname==='waxdrop.fr'?'waxdrop.fr':location.host);
       try{if(navigator.share){await navigator.share({text:txt});return}}catch(x){return}
       try{await navigator.clipboard.writeText(txt);toast('Invitation copiée')}catch(x){toast('Code : '+code)}return}
     if(a==='lbleave'&&!t.dataset.arm){t.dataset.arm=1;t.textContent='Confirmer : quitter';return}

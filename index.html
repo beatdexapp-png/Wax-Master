@@ -177,7 +177,7 @@
       if(app==='TikTok'&&isIOS)document.getElementById('iap2').innerHTML='Choisis <b>Ouvrir dans Safari</b>';
       document.getElementById('iapp').hidden=false;document.getElementById('irow').hidden=false;
       if(!isIOS){var ch=document.getElementById('ichrome');ch.href='intent://'+location.host+location.pathname+location.search+'#Intent;scheme=https;package=com.android.chrome;end';ch.hidden=false}
-      document.getElementById('icopy').addEventListener('click',function(){var u='https://waxdrop.fr/',b=this;function ok(){b.textContent='Lien copié'}
+      document.getElementById('icopy').addEventListener('click',function(){var u=location.origin+'/',b=this;function ok(){b.textContent='Lien copié'}
         if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok,function(){prompt('Copie ce lien',u)});else prompt('Copie ce lien',u)});
       box.classList.add('inapp');box.hidden=false;
       document.getElementById('iskip').addEventListener('click',function(){box.hidden=true;try{sessionStorage.setItem('bd-inapp','1')}catch(e){}});
