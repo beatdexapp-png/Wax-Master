@@ -1,5 +1,5 @@
 /* WaxDrop : lot 3 « Faire revenir les joueurs » (07/11/2026).
-   Série de 7 jours, classement de la semaine, « changer cette mission », pastilles et notifications.
+   Série (7 jours, puis 30 jours avec WaxDrop Pro offert depuis le 03/12/2026), classement de la semaine, « changer cette mission », pastilles et notifications.
    Tout ce qui donne une récompense passe par le serveur (eco : streak, mission_swap ; week_board ; push_save).
    Sans la migration du lot 3, le serveur ne renvoie pas S.l3 : rien de ce fichier ne s'affiche et aucun appel nouveau n'est fait. */
 (function(){
@@ -11,37 +11,65 @@
   function parisHour(){try{return +new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Paris',hour:'2-digit',hourCycle:'h23'}).format(new Date())}catch(x){return new Date().getHours()}}
   function dayDiff(a,b){return Math.round((Date.parse(a+'T12:00:00Z')-Date.parse(b+'T12:00:00Z'))/864e5)}
 
-  /* ---------- série de 7 jours ---------- */
-  var RWD=[{c:40},{c:60},{b:1},{c:100},{b:2},{c:150},{g:1,c:200}];
-  function rwTxt(r,long){var t=[];if(r.g)t.push(long?'1 Drop Or':'Or');if(r.b)t.push(r.b+' drop'+(r.b>1?'s':''));if(r.c)t.push(long?r.c+' wax coins':String(r.c));return t.join(' + ')}
+  /* ---------- série : 7 jours (ancien serveur) ou 30 jours avec WaxDrop Pro offert (serveur v2, 03/12/2026) ---------- */
+  var RWD7=[{c:40},{c:60},{b:1},{c:100},{b:2},{c:150},{g:1,c:200}];
+  /* même barème que eco_l3 (supabase/migrations/20261203120000_serie30.sql) : le serveur fait foi */
+  var RWD30=RWD7.concat([{c:80},{c:100},{b:1},{c:150},{b:2},{c:200},{g:2,c:300},
+    {c:100},{c:150},{b:2},{c:200},{b:2},{c:250},{g:2,b:3,c:400},
+    {c:150},{c:200},{b:2},{c:250},{b:3},{c:300},{b:3},{c:400},{pro:30}]);
+  var MIL=[7,14,21,30];
+  function cyc(){var k=S.l3&&S.l3.stk;return k&&k.v>=2?(k.cyc|0)||30:7}
+  function RWD(){return cyc()===30?RWD30:RWD7}
+  function proNow(){return (S.passUntil||0)>Date.now()}
+  function rwTxt(r,long){if(r.pro)return long?(proNow()?'2 Drops Or + 5 drops + 500 wax coins (tu es déjà Pro)':'30 jours de WaxDrop Pro offerts'):'PRO';if(!long&&r.g&&(r.b||r.c))return (r.g>1?r.g+' Or':'Or')+'+';var t=[];if(r.g)t.push(long?r.g+' Drop'+(r.g>1?'s':'')+' Or':r.g>1?r.g+' Or':'Or');if(r.b)t.push(r.b+' drop'+(r.b>1?'s':''));if(r.c)t.push(long?r.c+' wax coins':String(r.c));return t.join(' + ')}
   function st(){
-    var k=S.l3&&S.l3.stk;if(!k)return null;var pd=parisDay(),n=k.n|0,last=k.last||null,done=!!k.done,play=!!k.play,sh=k.sh|0;
+    var k=S.l3&&S.l3.stk;if(!k)return null;var pd=parisDay(),n=k.n|0,last=k.last||null,done=!!k.done,play=!!k.play,sh=k.sh|0,C=cyc();
     if(k.pd&&k.pd!==pd){ /* minuit est passé depuis la dernière lecture du serveur */
       var g=last?dayDiff(pd,last):99;done=false;play=false;n=g<=1||(g===2&&sh)?n:0;if(!n)sh=1;
       if(!st.sy&&window.ECO&&ECO.sync){st.sy=1;setTimeout(function(){ECO.sync().then(function(){st.sy=0})},800)}}
-    var gap=last?dayDiff(pd,last):99,pos=done?((n-1)%7)+1:(n%7)+1,saved=!done&&n>0&&gap===2;
-    return{n:n,done:done,play:play,sh:sh,pos:pos,saved:saved,danger:!done&&n>0&&(gap===1&&parisHour()>=18||saved),ready:!done&&play};
+    var gap=last?dayDiff(pd,last):99,pos=done?((n-1)%C)+1:(n%C)+1,saved=!done&&n>0&&gap===2;
+    return{n:n,done:done,play:play,sh:sh,pos:pos,cyc:C,saved:saved,danger:!done&&n>0&&(gap===1&&parisHour()>=18||saved),ready:!done&&play};
   }
   var STK=window.STK={alert:function(){if(!on())return false;var s=st();return !!(s&&(s.ready||s.danger))}};
   var FL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" /></svg>';
   var SH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg>';
+  /* semaine affichée : J1-7, J8-14, J15-21, J22-30 (la dernière a 9 cases) */
+  function block(pos,C){if(C!==30)return[1,7];var a=pos<=7?1:pos<=14?8:pos<=21?15:22;return[a,a===22?30:a+6]}
+  function cellCls(i,s){return i<s.pos||(s.done&&i===s.pos)?'past':i===s.pos?'cur':''}
+  function cellHTML(i,s,R){var cls=cellCls(i,s),r=R[i-1],big=MIL.indexOf(i)>=0||(s.cyc===7&&i===7);
+    return '<span class="stk-c '+cls+(big?' j7':'')+(r.pro?' jpro':'')+'" style="--i:'+i+'"><em>J'+i+'</em><i>'+(cls==='past'?ICON.check:rwTxt(r))+'</i></span>'}
+  function road(s){ /* jauge vers J30 avec les paliers */
+    var p=s.done?s.pos:s.pos-1,left=30-p,pct=Math.round(p/30*100);
+    var m=MIL.map(function(d){return '<span class="stk-m'+(p>=d?' on':'')+(d===30?' mp':'')+'" style="--x:'+(d/30*100)+'%" title="J'+d+' : '+e(rwTxt(RWD30[d-1],true))+'"><b>'+(d===30?'PRO':'J'+d)+'</b></span>'}).join('');
+    return '<div class="stk-r" role="img" aria-label="'+e(p+' jours sur 30, encore '+left+' pour 30 jours de WaxDrop Pro')+'"><div class="stk-rb"><i style="width:'+pct+'%"></i></div>'+m+'</div>'+
+      '<p class="stk-rt">'+(left>0?(proNow()?'Encore <b>'+left+' jour'+(left>1?'s':'')+'</b> : 2 Drops Or + 5 drops + 500 wax coins (tu es déjà Pro).':'Encore <b>'+left+' jour'+(left>1?'s':'')+'</b> pour <b>30 jours de WaxDrop Pro offerts</b>.'):'Jour 30 validé : WaxDrop Pro débloqué.')+'</p>'}
   function stkHTML(compact){
-    var s=st();if(!s)return '';
-    var next=RWD[s.pos-1],line;
-    if(s.done)line='Validée aujourd’hui. Demain : jour '+(s.pos%7+1)+', '+rwTxt(RWD[s.pos%7],true)+'.';
+    var s=st();if(!s)return '';var R=RWD(),C=s.cyc;
+    var next=R[s.pos-1],line;
+    if(s.done)line='Validée aujourd’hui. Demain : jour '+(s.pos%C+1)+', '+rwTxt(R[s.pos%C],true)+'.';
     else if(s.saved)line='Hier manqué : ton protège-série te sauve si tu valides aujourd’hui.';
     else if(s.danger)line='En danger : valide avant minuit pour garder tes '+s.n+' jours.';
-    else if(!s.play)line='Ouvre un drop aujourd’hui pour valider le jour '+s.pos+'.';
+    else if(!s.play)line='Ouvre un drop aujourd’hui pour valider le jour '+s.pos+' : '+rwTxt(next,true)+'.';
     else line='Jour '+s.pos+' prêt : '+rwTxt(next,true)+'.';
-    var cells='';for(var i=1;i<=7;i++){var cls=i<s.pos||(s.done&&i===s.pos)?'past':i===s.pos?'cur':'';
-      cells+='<span class="stk-c '+cls+(i===7?' j7':'')+'" style="--i:'+i+'"><em>J'+i+'</em><i>'+(cls==='past'?ICON.check:rwTxt(RWD[i-1]))+'</i></span>'}
+    var B=compact&&C===30?[1,30]:block(s.pos,C),cells='';
+    if(compact&&C===30){for(var j=1;j<=30;j++)cells+='<span class="stk-c '+cellCls(j,s)+(MIL.indexOf(j)>=0?' j7':'')+'"></span>'}
+    else for(var i=B[0];i<=B[1];i++)cells+=cellHTML(i,s,R);
     var btn=s.ready?'<button class="pbtn stk-b" data-stk="claim">'+(compact?'Valider':'Valider le jour '+s.pos)+'</button>':!s.done&&!compact?'<button class="gbtn stk-b" data-stk="go">Ouvrir un drop</button>':'';
-    var title=s.n?'Série de '+s.n+' jour'+(s.n>1?'s':''):'Série de 7 jours';
+    var title=s.n?'Série de '+s.n+' jour'+(s.n>1?'s':''):C===30?'Série de 30 jours':'Série de 7 jours';
     var shb='<span class="stk-sh'+(s.sh?'':' off')+'" title="'+(s.sh?'Protège-série prêt : 1 jour raté pardonné':'Protège-série utilisé cette semaine')+'" aria-label="'+(s.sh?'Protège-série prêt':'Protège-série utilisé')+'">'+SH+'<span>'+(s.sh?'Protège-série':'Utilisé')+'</span></span>';
-    if(compact)line=s.ready?'Jour '+s.pos+' : '+rwTxt(next,true):s.danger&&!s.saved?'En danger : un drop avant minuit':line;
-    return '<div class="stk glass'+(compact?' cmp':'')+(s.danger?' danger':'')+(s.ready?' ready':'')+'" role="group" aria-label="'+e(title)+'"><div class="stk-h"><span class="stk-f">'+FL+'</span><div class="stk-t"><b>'+title+'</b><small>'+line+'</small></div>'+(compact?btn||shb:shb)+'</div><div class="stk-d">'+cells+'</div>'+(compact?'':btn)+'</div>';
+    if(compact)line=s.ready?'Jour '+s.pos+' : '+rwTxt(next,true):s.danger&&!s.saved?'En danger : un drop avant minuit':C===30&&!s.done?'Jour '+s.pos+' : '+rwTxt(next,true):line;
+    var all=C===30&&!compact?'<button class="gbtn stk-all" data-stk="all">Voir les 30 jours</button>':'';
+    return '<div class="stk glass'+(compact?' cmp':'')+(C===30?' s30':'')+(s.danger?' danger':'')+(s.ready?' ready':'')+'" role="group" aria-label="'+e(title)+'"><div class="stk-h"><span class="stk-f">'+FL+'</span><div class="stk-t"><b>'+title+'</b><small>'+line+'</small></div>'+(compact?btn||shb:shb)+'</div><div class="stk-d" style="--n:'+(B[1]-B[0]+1)+'">'+cells+'</div>'+(C===30&&!compact?road(s):'')+(compact?'':'<div class="stk-bt">'+btn+all+'</div>')+'</div>';
   }
-
+  /* fenêtre « les 30 jours » : tout le barème, jour par jour */
+  function stkAll(){
+    var s=st();if(!s||s.cyc!==30)return;if(typeof closeMenu==='function')closeMenu();menuPage='stk30';
+    var rows='';for(var i=1;i<=30;i++){var cls=cellCls(i,s),r=RWD30[i-1];
+      rows+='<li class="s30-r '+cls+(MIL.indexOf(i)>=0?' mil':'')+(r.pro?' rp':'')+'"><em>J'+i+'</em><span>'+e(rwTxt(r,true))+'</span>'+(cls==='past'?'<i>'+ICON.check+'</i>':cls==='cur'?'<i class="now">'+(s.ready?'Prêt':'Aujourd’hui')+'</i>':'')+'</li>'}
+    sh.innerHTML='<div class="scrim" data-act="mclose"></div><div class="sheet glass s30-sh" role="dialog" aria-label="Série de 30 jours"><div class="grab"></div><div class="shh"><h2>Série de 30 jours</h2><button class="gbtn sq" data-act="mclose" aria-label="Fermer">'+ICON.x+'</button></div>'+
+      '<p class="cap" style="text-align:left">Une récompense chaque jour où tu ouvres un drop puis valides ta série. Gros paliers aux jours 7, 14 et 21. Au jour 30 : <b>30 jours de WaxDrop Pro offerts</b> (déjà Pro : 2 Drops Or + 5 drops + 500 wax coins). Un jour raté par semaine est pardonné par le protège-série. Après le jour 30, un nouveau cycle commence.</p>'+
+      road(s)+'<ol class="s30-l">'+rows+'</ol></div>';
+  }
   /* ---------- classement de la semaine ---------- */
   var WK=window.WK={d:null,ok:null,mode:'wk',t:0,busy:false};
   WK.load=function(force){
@@ -114,7 +142,8 @@
   /* ---------- clics ---------- */
   document.addEventListener('click',function(ev){
     var b=ev.target.closest('[data-stk],[data-act="mswap"],[data-wk],[data-ntf]');if(!b)return;ev.stopPropagation();
-    if(b.dataset.stk==='claim'){if(b.disabled)return;b.disabled=true;ECO.op('streak').then(function(r){if(r){toast('Jour '+r.pos+' validé · '+rwTxt(r.rw||{},true));if(window.fx&&fx.burst)try{fx.burst(b)}catch(x){}}render()})}
+    if(b.dataset.stk==='claim'){if(b.disabled)return;b.disabled=true;ECO.op('streak').then(function(r){if(r){var w=r.rw||{};toast(w.pro?'Jour 30 ! 30 jours de WaxDrop Pro offerts':w.alt?'Jour 30 ! Déjà Pro : 2 Drops Or + 5 drops + 500 wax coins':'Jour '+r.pos+' validé · '+rwTxt(w,true));if(window.fx&&fx.burst)try{fx.burst(b)}catch(x){}}render()})}
+    else if(b.dataset.stk==='all'){stkAll()}
     else if(b.dataset.stk==='go'){if(typeof closeMenu==='function')closeMenu();setTab('ouvrir')}
     else if(b.dataset.act==='mswap'){if(b.disabled)return;b.disabled=true;var m=MISS.find(function(x){return x.k===b.dataset.k});
       ECO.op('mission_swap',{k:b.dataset.k}).then(function(r){if(r){var n=MISS.find(function(x){return x.k===r.k});toast('Nouvelle mission : '+(r.k==='topA'?'un son de ton top':n?n.t:'')) }render()})}

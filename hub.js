@@ -36,7 +36,7 @@
     var r=S.bonus>0||freeReady();return{n:r?1:0,t:'Drop gratuit',v:S.bonus>0?S.bonus+' offert'+(S.bonus>1?'s':''):r?'Prêt':clock(S.freeAt-now()),clk:!r&&!(S.bonus>0),s:r?'Ouvrir maintenant':'Toutes les 10 min',hot:r}}
   function stk(){
     var k=S.l3&&S.l3.stk;
-    if(k){var ready=!k.done&&k.play,n=k.n|0;return{t:'Série',v:n?n+' j':'0 j',s:k.done?'Validée aujourd’hui':ready?'Valider le jour':n?'Un drop pour valider':'Commence ta série',hot:ready,warn:window.STK&&STK.alert&&STK.alert()&&!ready,act:ready?'claim':'mis'}}
+    if(k){var ready=!k.done&&k.play,n=k.n|0;return{t:'Série',v:n?n+' j':'0 j',s:k.done?(k.v>=2?'Validée · J30 = Pro offert':'Validée aujourd’hui'):ready?'Valider le jour':n?'Un drop pour valider':k.v>=2?'J30 = Pro offert':'Commence ta série',hot:ready,warn:window.STK&&STK.alert&&STK.alert()&&!ready,act:ready?'claim':'mis'}}
     var L=localStreak();return{t:'Jours d’affilée',v:L.n+' j',s:L.today?'Reviens demain':L.n?'Un drop pour continuer':'Ouvre un drop aujourd’hui',hot:false,act:L.today?'mis':'open'}}
   function mis(){var d=day(),L=todayMissions(),dn=L.filter(function(m){return d.cl[m.k]}).length,rd=L.filter(function(m){return !d.cl[m.k]&&(d[m.k]||0)>=m.n}).length;
     return{t:'Missions',v:dn+'/'+L.length,s:rd?rd+' récompense'+(rd>1?'s':'')+' à prendre':dn>=L.length?(d.cl.all?'Tout est fait':'Bonus à prendre'):'Encore '+(L.length-dn)+' aujourd’hui',hot:rd>0||(dn>=L.length&&!d.cl.all)}}
