@@ -28,7 +28,7 @@
         return}
       RAW.push({n:x.n,k:x.k,g:G[x.s]||'Monde',st:x.st||null,al:al,sg:sg});have[kx]=RAW[RAW.length-1];
     });
-    window.CATV=dump.v||null;
+    window.CATV=dump.v||null;window.CATOK=true;
   }
   /* Le catalogue (plusieurs Mo) est rangé dans IndexedDB, sans la limite d'environ 5 Mo du stockage local de Safari.
      Le reste de l'app ne démarre qu'une fois le catalogue chargé, pour que tous les artistes soient là dès l'ouverture. */

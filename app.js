@@ -87,12 +87,14 @@ function curDrop(){const w=Math.floor(Date.now()/(48*3600e3));const A=BIGALB[has
 const KEY='platine-v4';
 function fresh(){const o={};const T=['Shavkat','Projet Blue Beam','Rap catéchisme','Martin Eden','Validée','Galatée','Trinityville','Couture','MAUVAIS PAYEUR'],F={};let n=0;for(const c of CARDS){if(T.includes(c.t)&&!F[c.t]){F[c.t]=c.id;if(++n===T.length)break}}T.forEach(t=>{if(F[t])o[F[t]]=1});
   return{coins:300,owned:o,packs:0,freeAt:0,bonus:0,gold:0,dust:0,xp:0,sfree:[],sprem:[],fav:[],ser:{},drop:{},day:{},ul:{},codes:{},spot:null,pass:null,passDay:'',mk:null,set:{lite:false,skin:'auto'}}}
+function ownAside(s){const x=s._ownX&&typeof s._ownX==='object'?s._ownX:{};for(const k in x)if(C[k]&&!(k in s.owned))s.owned[k]=x[k];for(const k in s.owned)if(!C[k]){x[k]=s.owned[k];delete s.owned[k]}for(const k in x)if(C[k])delete x[k];if(Object.keys(x).length)s._ownX=x;else delete s._ownX}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||typeof S!=='object'||!S.owned)S=fresh();
 S=Object.assign(fresh(),S);S.set=Object.assign({lite:false,skin:'auto'},S.set||{});
-for(const k in S.owned)if(!C[k])delete S.owned[k];
+/* #917 : un son absent du catalogue chargé (catalogue complet en retard) est mis de côté, jamais jeté, et revient quand le catalogue le connaît */
+ownAside(S);
 for(const k in S.ul)if(!RW[k])delete S.ul[k];
-S.fav=(S.fav||[]).filter(id=>C[id]);S.spot=null;S.pass=null;if(S.mk&&S.mk.list)S.mk.list=[];
+S.fav=Array.isArray(S.fav)?S.fav:[];S.spot=null;S.pass=null;if(S.mk&&S.mk.list)S.mk.list=[];
 if(S.freeAt>Date.now()+600e3)S.freeAt=Date.now()+600e3;
 if(!SKINS.some(s=>s[0]===S.set.skin))S.set.skin='auto';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -307,11 +309,18 @@ function vProfil(){
    <button class="statb glass lblb" data-act="label"><span class="pqi" style="background:#7c5cff;color:#fff">${ICON.users}</span><span><b>Mon label</b><small>${esc(LABEL.sub())}</small></span><i>›</i></button>`:''}
    ${profSub==='top'?`${window.WK?WK.head():''}<div class="plist">${(window.WK&&WK.rows())||board().map(boardRow).join('')}</div>`:vVitrine()}</div>`;
 }
-function vitInit(){if(!Array.isArray(S.vits)||!S.vits.length)S.vits=[{n:'Ma vitrine',ids:(S.fav||[]).slice(0,6)}];S.vits.forEach(v=>{v.ids=(v.ids||[]).filter(id=>C[id]&&own(id)).slice(0,6)});S.vi=Math.min(S.vi|0,S.vits.length-1);S.fav=S.vits[S.vi].ids}
+/* Vitrine (#917, 05/12/2026) : un son n'est retiré que si le catalogue complet ET l'inventaire du serveur sont chargés et que le joueur ne l'a vraiment plus (vendu, échangé, recyclé).
+   Sinon il est seulement masqué à l'affichage (identifiant inconnu, catalogue en retard, inventaire pas encore synchronisé). */
+const vitOK=()=>{if(!window.CATOK)return false;let tok=false;try{tok=!!localStorage.getItem('sb-ptoncebyqakclxqnmlzk-auth-token')}catch(e){}return (window.CL&&CL.user)||tok?!!(window.ECO&&ECO.ok):true};
+const vitVis=ids=>(ids||[]).filter(id=>C[id]&&own(id));
+function vitInit(){if(!Array.isArray(S.vits)||!S.vits.length)S.vits=[{n:'Ma vitrine',ids:(S.fav||[]).slice(0,6)}];const ok=vitOK();
+  S.vits.forEach(v=>{let a=[...new Set((v.ids||[]).filter(id=>typeof id==='string'&&id))];if(ok)a=a.filter(id=>!C[id]||own(id));
+    if(a.length>12){const V=vitVis(a).slice(0,6);a=V.concat(a.filter(id=>!V.includes(id))).slice(0,12)}v.ids=a});
+  S.vi=Math.max(0,Math.min(S.vi|0,S.vits.length-1));S.fav=S.vits[S.vi].ids}
 function vVitrine(){vitInit();const pl=ARTISTS.filter(A=>S.ul[A.key]);const al=ALBUMS.filter(A=>S.ul[A.key]).length;const V=S.vits[S.vi];
   return `<div class="kpis3"><div class="k1"><b>${CARDS.filter(c=>own(c.id)).length}</b><span>sons</span></div><div class="k2"><b>${al}</b><span>albums</span></div><div class="k3"><b>${pl.length}</b><span>platines</span></div><div class="k4"><b>${POOL[5].filter(c=>own(c.id)).length}</b><span>divins</span></div></div>
    <div class="vtabs">${S.vits.map((v,k)=>`<button class="chip" data-act="vsel" data-i="${k}" aria-pressed="${k===S.vi}">${esc(v.n)}</button>`).join('')}${S.vits.length<3?`<button class="chip add" data-act="vnew" aria-label="Nouvelle vitrine">+</button>`:''}<button class="chip" data-act="vedit" aria-label="Renommer la vitrine">${ICON.pen}</button></div>
-   <div class="vitg">${(()=>{const F=S.fav.map(id=>C[id]);while(F.length<6)F.push(null);return F.map(c=>c?tileBtn(c):'<button class="fslot" data-act="vpick">'+ICON.plus+'<span>Ajouter</span></button>').join('')})()}</div>
+   <div class="vitg">${(()=>{const F=vitVis(S.fav).slice(0,6).map(id=>C[id]);while(F.length<6)F.push(null);return F.map(c=>c?tileBtn(c):'<button class="fslot" data-act="vpick">'+ICON.plus+'<span>Ajouter</span></button>').join('')})()}</div>
    ${pl.length?`<div class="wall">${pl.map(A=>`<button data-act="seepl" data-k="${A.key}">${plaqueHTML(A)}</button>`).join('')}</div>`:''}`}
 const MI={art:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',topA:'<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',rare:'<path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/>',leg:'<path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18"/>',evc:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',craft:'<path d="M12 3v6M9 6h6"/><circle cx="12" cy="15" r="6"/>',buy:'<path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/>',open:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/>',newT:'<path d="M12 3l2.2 5.6L20 9.3l-4.4 3.9L17 19l-5-3-5 3 1.4-5.8L4 9.3l5.8-.7z"/>',bid:'<path d="M4 17l5-5 4 4 7-8"/><path d="M15 8h5v5"/>',recycle:'<path d="M7 19H4l3-5M17 19h3l-3-5M12 4l-2 3h4z"/><path d="M9 14l3-5 3 5"/>',sell:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',trade:'<path d="M7 7h12l-3-3M17 17H5l3 3"/>'};
 function vMissions(){const d=day();const L=todayMissions();const tm=new Date();tm.setHours(24,0,0,0);const done=L.filter(m=>d.cl[m.k]).length;
@@ -873,12 +882,12 @@ document.addEventListener('click',e=>{
     case 'seeal':seeAl(t.dataset.k);break;
     case 'seepl':seePl(t.dataset.k);break;
     case 'ddclose':closeDD();break;
-    case 'fav':{vitInit();const id=t.dataset.id;const i=S.fav.indexOf(id);if(i>=0)S.fav.splice(i,1);else{if(S.fav.length>=6){toast('Vitrine pleine (6 sons)');break}S.fav.push(id)}save();see(id);if(tab==='profil')render();break}
+    case 'fav':{vitInit();const id=t.dataset.id;const i=S.fav.indexOf(id);if(i>=0)S.fav.splice(i,1);else{if(vitVis(S.fav).length>=6){toast('Vitrine pleine (6 sons)');break}S.fav.push(id)}save();see(id);if(tab==='profil')render();break}
     case 'vsel':vitInit();S.vi=+t.dataset.i;S.fav=S.vits[S.vi].ids;save();render();break;
     case 'vnew':vitInit();if(S.vits.length<3){S.vits.push({n:'Vitrine '+(S.vits.length+1),ids:[]});S.vi=S.vits.length-1;S.fav=S.vits[S.vi].ids;save();render()}break;
     case 'vedit':vitSheet();break;
     case 'vpick':vitPick();break;
-    case 'vadd':{vitInit();const id=t.dataset.id;if(S.fav.length<6&&!S.fav.includes(id)){S.fav.push(id);save()}closeMenu();render();break}
+    case 'vadd':{vitInit();const id=t.dataset.id;if(vitVis(S.fav).length<6&&!S.fav.includes(id)){S.fav.push(id);save()}closeMenu();render();break}
     case 'vsave':{vitInit();const v=(sh.querySelector('#vname')||{}).value;if(v&&v.trim())S.vits[S.vi].n=v.trim().slice(0,18);save();closeMenu();render();break}
     case 'vdel':{vitInit();if(S.vits.length>1){S.vits.splice(S.vi,1);S.vi=0;S.fav=S.vits[0].ids;save()}closeMenu();render();break}
     case 'craft':craft(t.dataset.id);break;

@@ -9,8 +9,8 @@
   function fresh0(){return{d:today(),open:0,newT:0,bid:0,recycle:0,trade:0,sell:0,buy:0,bsell:0,cl:{}}}
   ECO.apply=function(w){
     if(!w)return;
-    S.coins=w.coins;S.gold=w.gold;S.bonus=w.bonus;S.dust=w.dust;
-    var o={};for(var k in (w.owned||{}))if(C[k])o[k]=w.owned[k];S.owned=o;
+    if(w.owned)ECO.ok=true;S.coins=w.coins;S.gold=w.gold;S.bonus=w.bonus;S.dust=w.dust;
+    var o={};for(var k in (w.owned||{}))if(C[k])o[k]=w.owned[k];S.owned=o;delete S._ownX;
     S.freeAt=+new Date(w.free_at)||0;S.l3=w.l3&&typeof w.l3==='object'?w.l3:null;S.l4=w.l4&&typeof w.l4==='object'?w.l4:null;S.l5=w.l5&&typeof w.l5==='object'?w.l5:null;S.xp=w.sxp||0;S.passUntil=w.pass_until?+new Date(w.pass_until):0;S.top=Array.isArray(w.top)?w.top:[];S.styles=Array.isArray(w.styles)?w.styles:[];S.topAt=w.top_at?+new Date(w.top_at):0;
     var cl=w.claims||{};S.ul=Object.assign({},cl.ul||{});S.sfree=(cl.sf||[]).slice();S.sprem=(cl.sp||[]).slice();S.codes=Object.assign({},cl.codes||{});S.evp=cl.evp||{};S.evc=cl.evc||{};
     var d=w.day||{};S.day=d.d===today()?Object.assign(fresh0(),d,{cl:Object.assign({},d.cl||{})}):fresh0();

@@ -29,7 +29,7 @@
     var cloudHas=cloud&&cloud.owned&&Object.keys(cloud.owned).length>0;
     if(cloudHas&&!(sameUser&&(S._t||0)>(cloud._t||0))){
       S=Object.assign(fresh(),cloud);S.set=Object.assign({lite:false,skin:'auto'},S.set||{});
-      for(var k in S.owned)if(!C[k])delete S.owned[k];
+      ownAside(S);
       S.spot=null;S.pass=null;
       origSave();lsSet('bd-uid',CL.user.id);loaded=true;
       if(!reveal)render();

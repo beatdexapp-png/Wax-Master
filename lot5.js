@@ -21,24 +21,26 @@
 
   /* ---------- 36. favoris et playlists (dans la partie du joueur, S.pls) ---------- */
   function pls(){if(!Array.isArray(S.pls))S.pls=[];if(!S.pls.length||!S.pls[0].fav)S.pls.unshift({n:'Favoris',ids:[],fav:1});
-    S.pls.forEach(function(p){p.ids=(p.ids||[]).filter(function(id){return CC()[id]}).slice(0,200)});return S.pls}
+    /* #917 : on ne retire jamais un son des favoris ou playlists ici (catalogue peut-être pas encore chargé) ; il est seulement masqué à l'affichage */
+    S.pls.forEach(function(p){var seen={};p.ids=(p.ids||[]).filter(function(id){if(typeof id!=='string'||!id||seen[id])return false;seen[id]=1;return true}).slice(0,200)});return S.pls}
+  function vis(ids){return ids.filter(function(id){return CC()[id]})}
   function isFav(id){return pls()[0].ids.indexOf(id)>=0}
   var PL={i:0,play:null};
   function plHTML(){var L=pls();if(PL.i>=L.length)PL.i=0;var P=L[PL.i];
     return head('Favoris et playlists')
-      +'<div class="chips l5plc">'+L.map(function(p,i){return '<button class="chip" data-l5="plsel" data-i="'+i+'" aria-pressed="'+(i===PL.i)+'">'+(p.fav?ICN('starf')+' ':'')+e(p.n)+' · '+p.ids.length+'</button>'}).join('')+(L.length<21?'<button class="chip" data-l5="plnew">+ Nouvelle</button>':'')+'</div>'
-      +(P.ids.length?'<div class="row l5plr"><button class="pbtn" data-l5="plplay">'+(PL.play?'Arrêter l’écoute':'Écouter les extraits')+'</button>'+(P.fav?'':'<button class="gbtn" data-l5="plren">Renommer</button><button class="gbtn" data-l5="pldel">Supprimer</button>')+'</div>'
-        +'<div class="l5grid">'+P.ids.map(function(id,k){return '<div class="l5it'+(PL.play&&PL.play.i===PL.i&&PL.play.k===k?' on':'')+'"><button class="l5tile" data-act="see" data-id="'+id+'">'+tileHTML(CC()[id],{nocount:1})+'</button><button class="l5x" data-l5="plrm" data-id="'+id+'" aria-label="Retirer">'+ICON.x+'</button></div>'}).join('')+'</div>'
+      +'<div class="chips l5plc">'+L.map(function(p,i){return '<button class="chip" data-l5="plsel" data-i="'+i+'" aria-pressed="'+(i===PL.i)+'">'+(p.fav?ICN('starf')+' ':'')+e(p.n)+' · '+vis(p.ids).length+'</button>'}).join('')+(L.length<21?'<button class="chip" data-l5="plnew">+ Nouvelle</button>':'')+'</div>'
+      +(vis(P.ids).length?'<div class="row l5plr"><button class="pbtn" data-l5="plplay">'+(PL.play?'Arrêter l’écoute':'Écouter les extraits')+'</button>'+(P.fav?'':'<button class="gbtn" data-l5="plren">Renommer</button><button class="gbtn" data-l5="pldel">Supprimer</button>')+'</div>'
+        +'<div class="l5grid">'+vis(P.ids).map(function(id,k){return '<div class="l5it'+(PL.play&&PL.play.i===PL.i&&PL.play.k===k?' on':'')+'"><button class="l5tile" data-act="see" data-id="'+id+'">'+tileHTML(CC()[id],{nocount:1})+'</button><button class="l5x" data-l5="plrm" data-id="'+id+'" aria-label="Retirer">'+ICON.x+'</button></div>'}).join('')+'</div>'
        :'<div class="l5empty"><b>'+(P.fav?'Pas encore de favori':'Playlist vide')+'</b><p class="cap">Dans la fiche d’un son, touche '+(P.fav?'« Favori »':'« + Playlist »')+'.</p></div>')}
   function plOpen(i){if(i!=null)PL.i=i;sheet('l5pl','Favoris et playlists',plHTML())}
   function plPaint(){var b=box('l5pl');if(b)b.innerHTML=plHTML()}
   function addHTML(id){var c=CC()[id],L=pls();
     return head('Ajouter à une playlist')+'<p class="cap">'+e(c.t)+' · '+e(c.a)+'</p><div class="l5list">'+L.map(function(p,i){var inn=p.ids.indexOf(id)>=0;
-      return '<button class="l5li" data-l5="pladd" data-i="'+i+'" data-id="'+id+'" aria-pressed="'+inn+'"><span><b>'+(p.fav?ICN('starf')+' ':'')+e(p.n)+'</b><small>'+p.ids.length+' son'+(p.ids.length>1?'s':'')+'</small></span><em>'+(inn?ICN('check'):ICN('plus'))+'</em></button>'}).join('')+'</div>'
+      return '<button class="l5li" data-l5="pladd" data-i="'+i+'" data-id="'+id+'" aria-pressed="'+inn+'"><span><b>'+(p.fav?ICN('starf')+' ':'')+e(p.n)+'</b><small>'+vis(p.ids).length+' son'+(vis(p.ids).length>1?'s':'')+'</small></span><em>'+(inn?ICN('check'):ICN('plus'))+'</em></button>'}).join('')+'</div>'
       +(L.length<21?'<div class="lbrow l5new"><input id="l5pn" maxlength="30" placeholder="Nouvelle playlist" autocomplete="off"><button class="gbtn" data-l5="plmk" data-id="'+id+'">Créer</button></div>':'')}
   function plAdd(i,id){var p=pls()[i];if(!p)return;var k=p.ids.indexOf(id);if(k>=0)p.ids.splice(k,1);else{if(p.ids.length>=200){toast('200 sons au plus par playlist');return}p.ids.unshift(id)}save()}
   /* écoute : les extraits l'un après l'autre (un son sans extrait est passé) */
-  function plPlay(){if(PL.play){plStop();return}var P=pls()[PL.i];if(!P||!P.ids.length||!window.PV)return;PL.play={i:PL.i,ids:P.ids.slice(),k:-1,t:0,st:0};plNext()}
+  function plPlay(){if(PL.play){plStop();return}var P=pls()[PL.i];if(!P||!vis(P.ids).length||!window.PV)return;PL.play={i:PL.i,ids:vis(P.ids),k:-1,t:0,st:0};plNext()}
   function plNext(){var p=PL.play;if(!p)return;p.k++;if(p.k>=p.ids.length){plStop();return}
     PV.play(CC()[p.ids[p.k]],{force:true});p.st=Date.now();plPaint();clearInterval(p.t);
     p.t=setInterval(function(){if(PL.play!==p)return clearInterval(p.t);if(document.hidden){plStop();return}if(Date.now()-p.st>3000&&!PV.playing())plNext()},1000)}
@@ -181,7 +183,7 @@
   var r0=window.render;if(typeof r0==='function')window.render=function(){var x=r0.apply(this,arguments);try{after()}catch(er){}return x};
   setInterval(function(){if(on()&&!document.hidden&&!reveal&&(tab==='ouvrir'||(tab==='shop'&&shopSub==='jour')))feedLoad()},30e3);
 
-  window.L5={on:on,serGot:serGot,sc:function(){var h='<button class="hj-s" data-l5="pl"><span class="hb-i">'+ICN('starf')+'</span><span><b>Favoris et playlists</b><small>'+pls().reduce(function(s,p){return s+p.ids.length},0)+' sons rangés</small></span></button>';
+  window.L5={on:on,serGot:serGot,sc:function(){var h='<button class="hj-s" data-l5="pl"><span class="hb-i">'+ICN('starf')+'</span><span><b>Favoris et playlists</b><small>'+pls().reduce(function(s,p){return s+vis(p.ids).length},0)+' sons rangés</small></span></button>';
       if(on())h+='<button class="hj-s" data-l5="fuse"><span class="hb-i">'+ICN('flask')+'</span><span><b>Fusion</b><small>5 doubles → 1 son</small></span></button><button class="hj-s" data-l5="wish"><span class="hb-i">◎</span><span><b>Liste de souhaits</b><small>'+(S.l5.wh?S.l5.wh+' nouveauté'+(S.l5.wh>1?'s':''):'Prévenu à la Bourse')+'</small></span></button>';
       return h},
     disc:dsOpen,pl:plOpen,fuse:fuOpen,wish:wiOpen};
