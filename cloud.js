@@ -12,11 +12,18 @@
 
   /* chaque sauvegarde locale part aussi en ligne (regroupée toutes les 1,5 s) */
   var origSave=window.save;
-  window.save=function(){S._t=Date.now();origSave();if(CL.user&&loaded){clearTimeout(pushT);pushT=setTimeout(push,1500)}};
-  addEventListener('pagehide',function(){if(CL.user&&loaded){clearTimeout(pushT);push()}});
+  /* bug #922 : chez un gros collectionneur la partie pèse ~2 Mo ; l'envoyer 1,5 s après chaque action (2 fois par drop) saturait le réseau et l'app.
+     Petite partie : comme avant. Grosse partie (> 3 000 sons + numéros de série) : au plus un envoi toutes les 20 s, et toujours un envoi quand l'app passe en arrière-plan ou se ferme.
+     Les wax coins, drops et cartes sont gérés par le serveur à chaque action, rien de tout ça n'attend cet envoi. */
+  var lastPush=0;
+  function gap(){try{return Object.keys(S.owned||{}).length+Object.keys(S.ser||{}).length>3000?20000:0}catch(e){return 0}}
+  window.save=function(){S._t=Date.now();origSave();if(CL.user&&loaded){clearTimeout(pushT);pushT=setTimeout(push,Math.max(1500,lastPush+gap()-Date.now()))}};
+  function flush(){if(CL.user&&loaded&&pushT){clearTimeout(pushT);pushT=0;push()}}
+  addEventListener('pagehide',function(){if(CL.user&&loaded){clearTimeout(pushT);pushT=0;push()}});
+  document.addEventListener('visibilitychange',function(){if(document.hidden)flush()});
 
   async function push(){
-    if(!CL.user)return;
+    if(!CL.user)return;pushT=0;lastPush=Date.now();
     var r=await sb.from('profiles').update({state:S,score:score(),coins:S.coins|0}).eq('id',CL.user.id);
     if(!r.error)lsSet('bd-uid',CL.user.id);
   }

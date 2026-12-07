@@ -97,7 +97,12 @@ for(const k in S.ul)if(!RW[k])delete S.ul[k];
 S.fav=Array.isArray(S.fav)?S.fav:[];S.spot=null;S.pass=null;if(S.mk&&S.mk.list)S.mk.list=[];
 if(S.freeAt>Date.now()+600e3)S.freeAt=Date.now()+600e3;
 if(!SKINS.some(s=>s[0]===S.set.skin))S.set.skin='auto';
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+/* bug #922 : une ouverture de drop appelait save() 3 fois de suite ; chaque appel réécrivait toute la partie (jusqu'à 2 Mo chez les gros collectionneurs).
+   Les appels rapprochés sont maintenant regroupés en une seule écriture (250 ms plus tard), écrite tout de suite si l'app passe en arrière-plan ou se ferme. */
+let saveT=0;
+function saveNow(){clearTimeout(saveT);saveT=0;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(!saveT)saveT=setTimeout(saveNow,250)}
+addEventListener('pagehide',()=>{if(saveT)saveNow()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveT)saveNow()});
 let tab='ouvrir';
 let seaSub='pass',colView='bulles',colG='Tous',shopSub='hub',jetSub='packs',mkSub='live',profSub='vitrine',catQ='',catScope='artistes',catG='Tous',catOwn='all',reveal=null,menuPage=null,resetArm=false,stack=[];
 
@@ -383,6 +388,7 @@ let coinShown=null,coinRaf=0;function setCoins(){const el=$('coins');if(!el)retu
 /* barre latérale (ordinateur) : état du drop gratuit, repeint seulement quand il change */
 let sbK='';function sbPaint(){const el=$('sbf');if(!el)return;const fr=freeReady()||S.bonus>0,rn=S.l3?rsvN():-1,k=fr+'|'+S.bonus+'|'+S.freeAt+'|'+S.gold+'|'+rn;if(k===sbK)return;sbK=k;
   el.innerHTML=`<span class="lbl">${S.l3?'Réserve gratuite':'Drop gratuit'}</span>${fr?`<b>${S.bonus>0?`${S.bonus} offert${S.bonus>1?'s':''}`:S.l3?`${rn}/${S.l3.cap}`:'Prêt'}</b>`:`<b data-clock="${S.freeAt}">${clock(S.freeAt-now())}</b>`}<button class="pbtn" data-act="open" data-m="free"${fr?'':' disabled'}>${fr?'Ouvrir maintenant':'Bientôt prêt'}</button>${S.gold>0?`<button class="sbgold" data-act="opengold">Drop Or ×${S.gold}</button>`:''}`}
+let rPK='';
 function render(){
   stopBub();applySkin();setCoins();
   const od=$('odot');if(od)od.hidden=!canFree();const sd=$('shdot');if(sd)sd.hidden=!(missReady()||window.ACH&&ACH.ready()>0||window.SOC&&SOC.pending()>0);
@@ -396,6 +402,8 @@ function render(){
   main.innerHTML=tab==='ouvrir'?vOuvrir():tab==='collection'?vCollection():tab==='shop'?vShop():tab==='bourse'?(window.vBourse?vBourse():''):vProfil();
   const nv=main.firstElementChild;if(nv&&ok0===nv.className){nv._same=1;if(st0)nv.scrollTop=st0}
   layout();
+  /* bug #922 : la page Boutique reçoit ses classes (vs vjet) dans layout() ; on compare donc aussi après layout pour garder la position après un achat, puis on la remet après les modules qui ajoutent du contenu en haut de page */
+  const pk=tab+'|'+shopSub+'|'+jetSub;if(nv&&!nv._same&&st0&&ok0===nv.className&&rPK===pk){nv._same=1;nv.scrollTop=st0;Promise.resolve().then(()=>{if(nv.isConnected)nv.scrollTop=st0})}rPK=pk;
   if(nv&&nv._same&&ps0){const pg=main.querySelector('.pgv');if(pg)pg.scrollTop=ps0}
 }
 function layout(){
@@ -480,8 +488,9 @@ function pull(kind){
   S.packs++;const base=new Set(Object.keys(S.owned).filter(k=>S.owned[k]>0));let cards;
   if(kind==='drop'){const dp=curDrop();const ids=dp.A.ids.slice();cards=[];for(let k=0;k<3&&ids.length;k++)cards.push(C[ids.splice(Math.floor(Math.random()*ids.length),1)[0]]);cards.sort((a,b)=>a.r-b.r);
     S.drop[dp.w]=(S.drop[dp.w]||0)+1;if(window.SRV)cards=SRV.cards.map(id=>C[id]).sort((a,b)=>a.r-b.r);const last=cards[cards.length-1];if(!S.l5)S.ser[last.id]=Math.min(DROP_LIMIT,(hash('ds'+dp.w)%120)+Math.floor((now()-dp.w*48*3600e3)/(48*3600e3)*260)+S.drop[dp.w])}
-  else if(PK[kind]){const P=PK[kind];cards=[0,1,2,3].map(()=>drawCard(P.min,P.b));cards.push(drawCard(P.last,P.b));cards.sort((a,b)=>a.r-b.r)}
-  else cards=[drawCard(),drawCard(),drawCard(),drawCard(),drawCard(1)].sort((a,b)=>a.r-b.r);
+  /* bug #922 : les cartes tirées par le serveur remplacent le tirage local ; on ne calcule plus ce tirage pour rien (mêmes cartes, mêmes chances) */
+  else if(PK[kind]){if(!window.SRV){const P=PK[kind];cards=[0,1,2,3].map(()=>drawCard(P.min,P.b));cards.push(drawCard(P.last,P.b));cards.sort((a,b)=>a.r-b.r)}}
+  else if(!window.SRV)cards=[drawCard(),drawCard(),drawCard(),drawCard(),drawCard(1)].sort((a,b)=>a.r-b.r);
   if(window.SRV&&kind!=='drop')cards=SRV.cards.map(id=>C[id]).sort((a,b)=>a.r-b.r);
   const seen=new Set();
   const res=cards.map(c=>{const isNew=!own(c.id)&&!seen.has(c.id);seen.add(c.id);S.owned[c.id]=(S.owned[c.id]||0)+1;
