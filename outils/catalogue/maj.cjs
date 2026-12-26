@@ -25,7 +25,9 @@ const count=d=>d.a.reduce((s,x)=>s+(x.al||[]).reduce((t,b)=>t+(b.tr||[]).length,
   if(gone.length>20&&!process.argv.includes('--force'))throw new Error('trop d\'artistes disparus, relancer avec --force si c\'est voulu');
   /* vraies pochettes retrouvées à part (07/11/2026) pour les albums et singles que la base n'a pas encore */
   const np=require('./pochettes.cjs').apply(n);if(np)console.log(np+' pochettes ajoutées depuis pochettes.json');
-  fs.writeFileSync(FILE,np?JSON.stringify(n):t);
+  /* pays des artistes et pochettes rapides (26/12/2026) */
+  const en=require('./enrichir.cjs').apply(n);console.log(en.np+' pays, '+en.nr+' pochettes rapides');
+  fs.writeFileSync(FILE,JSON.stringify(n));
   execFileSync(process.execPath,[path.join(__dirname,'leger.cjs')],{stdio:'inherit',cwd:ROOT});
   execFileSync(process.execPath,[path.join(ROOT,'outils','seo','gen.cjs')],{stdio:'inherit',cwd:ROOT});
   console.log('Fait. Penser à monter CACHE dans sw.js seulement si d\'autres fichiers du jeu ont changé (catalog.json n\'en a pas besoin).');

@@ -157,7 +157,7 @@ function ICN(n){return (ICON[n]||'').replace('<svg','<svg class="ic-i" aria-hidd
 function waveSVG(c){if(!c.wv){const R=rng('wv'+c.id);let d='';for(let k=0;k<24;k++){const v=.16+.84*Math.abs(Math.sin(k*.45+R()*2.2))*(.45+.55*R());const h=v*40;d+=`M${k*4.4+2} ${(24-h/2).toFixed(1)}v${h.toFixed(1)}`}c.wv=d}
   return `<svg class="wf" viewBox="0 0 106 48" preserveAspectRatio="none" aria-hidden="true"><path d="${c.wv}"/></svg>`}
 function tileHTML(c,o={}){const n=S.owned[c.id]||0;const lock=o.lock!==undefined?o.lock:!n;const R=RAR[c.r];const ser=S.ser[c.id];
-  return `<div class="wc${o.vt?' vt':''}${c.r>=3?' rr':''}${lock?' lk':''}${c.r===5?' dv':''}${c.img?' im':''}" style="--bg:${c.bg};${c.img?`--im:url(&quot;${c.img}&quot;);`:''}--wc:${WCOL[c.r]};--rc:${R.c}"><i class="rd"></i>${ser?`<em class="sn${ser===1?' n1':''}">#${String(ser).padStart(3,'0')}</em>`:n>1&&!o.nocount?`<em class="tc">×${n}</em>`:''}${TREND.has(c.id)?'<i class="up" title="En hausse">↑</i>':''}${waveSVG(c)}<div class="tx"><b>${esc(c.t)}</b><span>${esc(c.a)}</span></div></div>`}
+  return `<div class="wc${o.vt?' vt':''}${c.r>=3?' rr':''}${lock?' lk':''}${c.r===5?' dv':''}${c.img?' im':''}" style="--bg:${c.bg};${c.img?`--im:url(&quot;${c.img}&quot;);`:''}--wc:${WCOL[c.r]};--rc:${R.c}"><i class="rd"></i>${ser?`<em class="sn${ser===1?' n1':''}">#${String(ser).padStart(3,'0')}</em>`:n>1&&!o.nocount?`<em class="tc">×${n}</em>`:''}${TREND.has(c.id)?'<i class="up" title="En hausse">↑</i>':''}${c.img?'':waveSVG(c)}<div class="tx"><b>${esc(c.t)}</b><span>${esc(c.a)}</span></div></div>`}
 function albumHTML(A){const ok=A.single?A.ids.every(own):S.ul[A.key];const n=A.ids.filter(own).length;
   return `<div class="alb${ok?' ok':''}${n?'':' none'}"><div class="alv" style="--lab:${A.lab}"></div><div class="alc${A.img?' im':' nim'}" style="background:${esc(A.art)};--lab:${A.lab}"><span>${esc(A.t)}</span><i>${esc(A.a)}</i></div>${ok?'':`<em class="badge">${n}/${A.ids.length}</em>`}</div>`}
 function plaqueHTML(A){const ok=S.ul[A.key];
@@ -525,21 +525,18 @@ function snap(){const op=$('op');if(!op)return;op.classList.add('snap');void op.
 function kick(zoom){const op=$('op');if(!op)return;op.classList.remove('kick','kz');void op.offsetWidth;op.classList.add('kick');if(zoom)op.classList.add('kz')}
 const D=[0,750,1050,1700,2300,2900];const LZ=[1,1.06,1.12,1.22,1.3,1.38],TURNS=[0,540,900,4320,7200,11520];
 function hype(to){const op=$('op');if(!op)return;op.classList.remove('kick','kz','hype');op.style.setProperty('--hd',D[to]+'ms');op.style.setProperty('--lz',LZ[to]);op.style.setProperty('--turns',TURNS[to]+'deg');void op.offsetWidth;op.classList.add('hype');op.classList.toggle('blur',to>=3);after(D[to],()=>op.classList.remove('hype','blur'))}
-function boom(L){const op=$('op');if(!op||L<3)return;const c=RAR[L].c,lite=S.set.lite;
+function boom(L){const op=$('op');if(!op||L<3)return;if(L===5&&window.RARE&&RARE.ecl()){op.classList.remove('quake2');void op.offsetWidth;op.classList.add('quake2');after(900,()=>op.classList.remove('quake2'));buzz([60,40,120,40,200]);return}const c=RAR[L].c,lite=S.set.lite;
   let h=`<i class="bm" style="--c:${c}"></i>`;const rings=L>=5?5:L>=4?3:2;for(let k=0;k<rings;k++)h+=`<i class="rg" style="--c:${L>=4?COLS[L][k%COLS[L].length]:c};animation-delay:${k*.11}s"></i>`;
   const n=(L>=5?60:L>=4?44:30)>>(lite?1:0);for(let k=0;k<n;k++){const a=Math.random()*360,d=40+Math.random()*(L>=4?70:50);h+=`<i class="ex" style="--a:${a.toFixed(0)}deg;--d:${d.toFixed(0)}cqw;--c:${COLS[L][k%COLS[L].length]};--s:${(4+Math.random()*(L>=4?9:6)).toFixed(1)}px;animation-delay:${(Math.random()*.12).toFixed(2)}s"></i>`}
   fxAdd(h,2000);op.classList.remove('quake','quake2');void op.offsetWidth;op.classList.add(L>=4?'quake2':'quake');after(L>=4?900:600,()=>op.classList.remove('quake','quake2'));
   if(L>=4){op.classList.add('chroma');after(700,()=>op.classList.remove('chroma'))}
   buzz(L>=5?[60,40,120,40,200]:L>=4?[40,30,90]:[35,25,50])}
-function divine(){const op=$('op');if(!op)return;let p='';for(let k=0;k<(S.set.lite?18:40);k++)p+=`<i style="--x:${(Math.random()*100).toFixed(1)}%;--d:${(Math.random()*2.4).toFixed(2)}s;--s:${(3+Math.random()*6).toFixed(1)}px;--t:${(2.2+Math.random()*1.6).toFixed(2)}s"></i>`;
-  fxAdd(`<div class="dvn"><i class="dvr"></i><i class="dvr r2"></i><i class="dvb"></i><div class="dvp">${p}</div><b class="dvt">${'DIVIN'.split('').map((ch,k)=>`<span style="--k:${k}">${ch}</span>`).join('')}</b></div>`,4200,op);coins(26)}
 function twins(L){if(S.set.lite||L<3)return;const n=L>=5?6:L>=4?4:2;let h='';for(let k=0;k<n;k++){const a=k/n*360+(n===2?0:45);h+=`<i class="twin" style="--a:${a}deg;--c:${RAR[L].c};animation-delay:${(k*.06).toFixed(2)}s"></i>`}fxAdd(h,1800)}
 const COLS=[['#fff'],['#5aa9ff','#cfe5ff'],['#c27dff','#f0d8ff'],['#ffc23d','#fff1c4','#e09a12'],['#ff4f72','#ffc53d','#5dffb0','#4aa8ff','#c56bff'],['#ffffff','#ffe7a8','#ffcf6b']];
 function fxAdd(html,ms,host){const h=host||$('fxl');if(!h)return;const d=document.createElement('div');d.className='tfx';d.innerHTML=html;h.appendChild(d);setTimeout(()=>d.remove(),ms)}
 function burst(r){const cs=COLS[r],n=(r>=4?22:r>=2?16:10)>>(S.set.lite?1:0);let s='';for(let i=0;i<n;i++)s+=`<i class="pt" style="--a:${(i*360/n+Math.random()*14).toFixed(0)}deg;--d:${(38+Math.random()*34).toFixed(0)}cqw;--c:${cs[i%cs.length]}"></i>`;fxAdd(s,1200)}
 function shock(cs){fxAdd(cs.map((c,i)=>`<i class="sk" style="--c:${c};animation-delay:${(i*.12).toFixed(2)}s"></i>`).join(''),1400)}
 function flash(c){fxAdd(`<i class="fl" style="--c:${c||'#fff'}"></i>`,700,$('op'))}
-function coins(n){if(S.set.lite)n=Math.ceil(n/2);let s='';for(let i=0;i<n;i++)s+=`<i class="cn" style="left:${(Math.random()*94).toFixed(1)}%;animation-delay:${(Math.random()*.5).toFixed(2)}s"></i>`;fxAdd(s,2200,$('op'))}
 function buzz(p){try{if(!S.set.lite&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 function hint(t){const h=$('oph');if(h)h.textContent=t}
 function stamp(t,anim){const s=$('stamp');if(s)s.innerHTML=t?`<span class="${anim?'a':''}">${t}</span>`:''}
@@ -565,7 +562,7 @@ function opTap(){
   const R=reveal;if(!R||R.stage==='sum'||!$('op'))return;
   if(A.busy){if(R.stage==='spin'){A.q=1;tapPing();return}snap();finish(true);return}
   if(R.stage==='seal')unwrap();
-  else if(R.stage==='spin'){if(R.lv<R.res[R.i].c.r)levelUp();else revealCard()}
+  else if(R.stage==='spin'){if(R.lv<R.res[R.i].c.r)levelUp();else if(window.RARE)RARE.go(revealCard);else revealCard()}
   else if(R.stage==='shown')nextCard();
 }
 function tapPing(){const op=$('op');if(!op)return;op.classList.remove('ping');void op.offsetWidth;op.classList.add('ping');buzz(6)}
@@ -581,10 +578,10 @@ function applyLevel(L,fx){
   if(!fx)return;
   if(L===1)after(40,()=>{shock([RAR[1].c]);burst(1)});
   if(L===2)after(40,()=>{shock([RAR[2].c,'#fff']);burst(2)});
-  if(L===3)after(40,()=>{flash(RAR[3].c);shock([RAR[3].c,'#fff']);burst(3);coins(14)});
+  if(L===3)after(40,()=>{flash(RAR[3].c);shock([RAR[3].c,'#fff']);burst(3)});
   if(L===4){op.classList.add('go4');after(220,()=>{flash('#fff');op.classList.add('shake');shock(['#ff4f72','#ffc53d','#5dffb0','#4aa8ff']);burst(4)})}
-  if(L===5){op.classList.add('go5');const bv=op.querySelector('.bvr');if(bv)bv.style.animationPlayState='paused';
-    after(1150,()=>{if(bv)bv.style.animationPlayState='';stamp(RAR[5].n,true);flash('#fff3d0');op.classList.add('raysOn');shock(['#fff','#ffe7a8','#ffcf6b']);burst(5);coins(20)})}
+  if(L===5){op.classList.add('go5');if(window.RARE)RARE.divin();const bv=op.querySelector('.bvr');if(bv)bv.style.animationPlayState='paused';
+    after(1150,()=>{if(bv)bv.style.animationPlayState='';stamp(RAR[5].n,true);if(window.RARE&&RARE.ecl())return;flash('#fff3d0');op.classList.add('raysOn');shock(['#fff','#ffe7a8','#ffcf6b'])})}
 }
 function levelUp(){
   const R=reveal,x=R.res[R.i],from=R.lv;const sp=x.sp&&x.sp.at===from?x.sp.kind:null;
@@ -596,7 +593,7 @@ function levelUp(){
     /* légendaire et plus : le vinyle s'emballe, puis explose */
     hype(to);op.classList.add('charge');op.style.setProperty('--cc',RAR[to].c);hint('');
     const tB=Math.round(D[to]*.82);
-    if(to===5){after(tB,()=>{op.classList.remove('charge');op.classList.add('void')});after(tB+650,()=>{op.classList.remove('void');applyLevel(5,true);after(1150,()=>{boom(5);divine()})});run(tB+650+1150+2600,fin);return}
+    if(to===5){after(tB,()=>{op.classList.remove('charge');op.classList.add('void')});after(tB+650,()=>{op.classList.remove('void');applyLevel(5,true);after(1150,()=>{boom(5)})});run(tB+650+1150+2600,fin);return}
     after(tB,()=>{op.classList.remove('charge');applyLevel(to,true);boom(to)});run(tB+(to>=4?1400:1000),fin);return}
   if(sp==='scratch'){op.classList.add('scr');stamp('Scratch',true);after(700,()=>{op.classList.remove('scr');kick(true);applyLevel(to,true)});run(700+D[to],fin)}
   else if(sp==='rewind'){op.classList.add('rw');stamp('Rewind',true);after(850,()=>{op.classList.remove('rw');applyLevel(to,true)});run(850+D[to],fin)}
@@ -611,9 +608,8 @@ function levelUp(){
   else if(sp==='blackout'){op.classList.add('bo');stamp('',false);after(700,()=>buzz(15));after(1350,()=>{op.classList.remove('bo');flash('#fff');kick(true);applyLevel(to,true)});run(1350+D[to],fin)}
   else{op.classList.add('fb');stamp('Face B',true);after(350,()=>applyLevel(to,true));after(960,()=>op.classList.remove('fb'));run(Math.max(980,350+D[to]),fin)}
 }
-function waveBars(c){const R=rng('wb'+c.id);let s='';for(let k=0;k<26;k++){const v=.2+.8*Math.abs(Math.sin(k*.43+R()*2))*(.5+.5*R());s+=`<i style="--h:${v.toFixed(2)};--d:-${(R()*.8).toFixed(2)}s;--u:${(.5+R()*.4).toFixed(2)}s"></i>`}return s}
 function sqHTML(x){const c=x.c,B=c.alk&&RW[c.alk];const ser=S.ser[c.id];
-  return `<div class="rsq r${c.r}${c.r===5?' dv':''}" style="--art:${esc(c.img?`url("${c.img}") center/cover no-repeat,${c.bg}`:(B&&B.art||c.bg))};--wc:${WCOL[c.r]};--rc:${RAR[c.r].c}"><div class="sqa"></div><div class="sqw">${waveBars(c)}</div><div class="sqt"><span class="sqr"><i></i>${RAR[c.r].n}</span><b>${esc(c.t)}</b><span>${esc(c.a)}</span></div>${ser?`<em class="sn${ser===1?' n1':''}">#${String(ser).padStart(3,'0')}</em>`:''}</div>`}
+  return `<div class="rsq r${c.r}${c.r===5?' dv':''}" style="--art:${esc(c.img?c.bg:(B&&B.art||c.bg))};--wc:${WCOL[c.r]};--rc:${RAR[c.r].c}"><div class="sqa">${c.img?(window.PREP?PREP.img(c):`<img class="sqp ok" src="${esc(c.img)}" alt="">`):''}</div><div class="sqt"><span class="sqr"><i></i>${RAR[c.r].n}</span><b>${esc(c.t)}</b><span>${esc(c.a)}</span></div>${ser?`<em class="sn${ser===1?' n1':''}">#${String(ser).padStart(3,'0')}</em>`:''}</div>`}
 let CRK=null;
 function crkGeo(){const R=Math.random,n=S.set.lite?5:8,a0=R()*360,ang=[];let acc=0;const w=[];for(let k=0;k<n;k++){w.push(.6+R()*.8);acc+=w[k]}
   let t=a0;for(let k=0;k<n;k++){ang.push(t);t+=w[k]/acc*360}

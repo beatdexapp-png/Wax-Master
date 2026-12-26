@@ -6,6 +6,13 @@
   var cache={},au=new Audio(),fadeT=null,stopT=null,cur=null,unlocked=false,pend=null,curUrl=null;
   au.preload='auto';au.volume=0;au.setAttribute('playsinline','');
   function on(){return S.set.prev!==false&&S.set.snd!==false}
+  /* le passage joué de chaque extrait du drop (de 8 à 22 s, 220 Ko) est téléchargé d'avance : le son part en même temps que la carte.
+     Coupé en mode économie et si le téléphone demande d'économiser les données. */
+  var blobs={},bq=Promise.resolve(),bn=0;
+  function eco(){var n=navigator.connection;return !!(S.set.lite||n&&(n.saveData||/2g/.test(n.effectiveType||'')))}
+  function garde(id,u){if(blobs[id]!==undefined)return;blobs[id]=null;var me=bn;
+    bq=bq.then(function(){if(me!==bn)return;return fetch(u,{headers:{Range:'bytes=128000-351999'}}).then(function(r){return r.status===206?r.blob():null}).then(function(b){if(me===bn&&b&&b.size>60000)blobs[id]=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}))}).catch(function(){})})}
+  function vide(){bn++;for(var k in blobs)if(blobs[k]&&blobs[k]!==curUrl)URL.revokeObjectURL(blobs[k]);blobs={}}
   /* iOS : en session « ambient » (réglée par fx.js pour les bruitages), l'interrupteur silencieux coupe tout.
      Pendant un extrait on passe en « playback », comme une appli de musique, puis on revient en « ambient ». */
   function session(t){try{if(navigator.audioSession&&navigator.audioSession.type!==t)navigator.audioSession.type=t}catch(e){}}
@@ -43,14 +50,15 @@
   /* lien expiré ou refusé : on en redemande un frais, une seule fois */
   var retry={};
   au.addEventListener('error',function(){var c=cur&&retry[cur.id];if(!mine())return;
-    if(c===undefined){retry[cur.id]=1;delete cache[cur.id];start(cur.c,cur.o,true)}
+    if(c===undefined){retry[cur.id]=1;delete cache[cur.id];delete blobs[cur.id];start(cur.c,cur.o,true)}
     else{if(cur.o.from){cur.o.from.classList.remove('on');toast('Extrait indisponible pour le moment')}PV.stop(0)}});
   function start(c,o,fresh){var id=c.id,me={id:id,c:c,o:o};cur=me;
     get(id,fresh).then(function(d){if(cur!==me)return;
       if(!d||!d.url){if(o.from){o.from.classList.remove('on');toast(d&&d.none?'Pas d\'extrait pour ce son':'Extrait indisponible, réessaie')}cur=null;return}
-      clearTimeout(stopT);au.pause();au.muted=false;au.src=d.url;curUrl=au.src;au.volume=0;session('playback');
+      clearTimeout(stopT);au.pause();au.muted=false;au.src=!o.force&&!fresh&&blobs[id]||d.url;curUrl=au.src;au.volume=0;session('playback');
       /* à la révélation on démarre un peu après le début, là où le morceau est lancé */
-      if(!o.force)au.addEventListener('loadedmetadata',function m(){au.removeEventListener('loadedmetadata',m);try{if(cur===me&&au.duration>20)au.currentTime=Math.min(8,au.duration-14)}catch(e){}});
+      var bl=!o.force&&!fresh&&!!blobs[id];
+      if(!o.force&&!bl)au.addEventListener('loadedmetadata',function m(){au.removeEventListener('loadedmetadata',m);try{if(cur===me&&au.duration>20)au.currentTime=Math.min(8,au.duration-14)}catch(e){}});
       var p=au.play();
       if(p&&p.catch)p.catch(function(err){if(cur!==me)return;
         /* lecture refusée faute de geste : elle repartira au prochain toucher */
@@ -61,7 +69,7 @@
       else{stopT=setTimeout(function(){PV.stop(1500)},12000)}})}
   window.PV={
     playing:function(){return !!cur&&!au.paused},
-    prefetch:function(cards){if(!on())return;(cards||[]).forEach(function(c){if(c&&c.r>=1)get(c.id)})},
+    prefetch:function(cards){if(!on())return;vide();var me=bn;(cards||[]).forEach(function(c){if(c)get(c.id).then(function(d){if(me===bn&&d&&d.url&&!eco())garde(c.id,d.url)})})},
     /* o.force : lancé à la main depuis la fiche (extrait entier, même si les extraits auto sont coupés) */
     play:function(c,o){o=o||{};if(!c||(!o.force&&!on()))return;delete retry[c.id];start(c,o,false)},
     stop:function(ms){cur=null;pend=null;curUrl=null;clearTimeout(stopT);document.querySelectorAll('.pvsee.on').forEach(function(e){e.classList.remove('on')});

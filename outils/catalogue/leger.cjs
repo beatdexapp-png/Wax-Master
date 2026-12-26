@@ -24,6 +24,6 @@ const a=[];
 for(const k of Object.keys(by).sort()){by[k].sort((p,q)=>q.top-p.top);
   for(const {A,L} of by[k].slice(0,10)){const got={},P=[];for(const y of L){if((got[y.r]=(got[y.r]||0)+1)<=2&&P.length<6)P.push(y)}
     const al=new Map(),sg=[];for(const y of P){if(y.b){if(!al.has(y.b))al.set(y.b,{...y.b,tr:[]});al.get(y.b).tr.push(y.x)}else sg.push(y.x)}
-    const o={n:A.n,k:A.k,s:A.s,al:[...al.values()],sg};if(A.st)o.st=A.st;a.push(o)}}
+    const o={n:A.n,k:A.k,s:A.s,al:[...al.values()],sg};if(A.st)o.st=A.st;if(A.p)o.p=A.p;a.push(o)}}
 const w=(f,x)=>{fs.writeFileSync(path.join(ROOT,f),x);console.log(f,Math.round(Buffer.byteLength(x)/1024)+' Ko,',Math.round(require('zlib').gzipSync(x).length/1024)+' Ko compressé')};
 w('catalog-c.txt',c);w('catalog-v.json',JSON.stringify({h}));w('catalog-lite.json',JSON.stringify({a,h,tot:{s:nS,a:d.a.length}}));

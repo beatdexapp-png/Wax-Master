@@ -48,7 +48,7 @@
     if(reveal)return;
     var ids=(r.data.cards||[]).filter(function(id){return C[id]});
     if(!ids.length){ECO.apply(r.data.w);toast('Drop ajouté, recharge l’app');return}
-    ECO.preload(ids);
+    if(window.PREP)PREP.pack(ids.map(function(id){return C[id]}));else ECO.preload(ids);
     if(r.data.ser&&window.L5)L5.serGot(r.data.ser);
     window.SRV={cards:ids,gain:r.data.gain||0,secret:!!r.data.secret};
     try{reveal=pull(PK[m]||m==='drop'?m:'std')}finally{window.SRV=null}
@@ -146,7 +146,7 @@
     B.list=(r.data.rows||[]).filter(function(x){return C[x.id]});
     B.list.forEach(function(x){LIVE[x.id]=LIVE[x.id]||{};LIVE[x.id].sp=(x.sp||[x.p]).map(Number);LIVE[x.id].real=(x.sp&&x.sp.length?+x.sp[x.sp.length-1]:x.p)});
     B.meta={buys:r.data.buys,sells:r.data.sells,pro:!!r.data.pro};
-    if(!q&&B.f==='hot'){ECO.ix=+r.data.ix||0;B.tk=B.list.slice()}
+    if(!q&&B.f==='hot'){ECO.ix=+r.data.ix||0;B.tk=1}
     B.t=Date.now();paint();
   }
   async function loadPf(){
@@ -166,96 +166,67 @@
   }
   function chip(v){return '<span class="bxch2'+cls(v)+'">'+(v>0?'▲ ':v<0?'▼ ':'')+pct(v)+'</span>'}
   function buyBtn(x,big){return x.can?'<button class="bxb'+(big?' big':'')+'" data-act="bxbuy" data-id="'+x.id+'">'+(big?'Acheter · ':'')+x.buy+' '+coinI+'</button>':'<span class="bxlock">'+ICON.lock+(big?'Divin : WaxDrop Pro':'')+'</span>'}
-  /* carte de la grille */
-  function cardHTML(x,i,rank){
-    var c=C[x.id],R=RAR[c.r];
-    return '<div class="bxg" style="--i:'+(i||0)+';--rc:'+R.c+'" data-act="bxsee" data-id="'+x.id+'">'+(rank?'<b class="bxrk2">'+rank+'</b>':'')
-      +'<span class="bxgt">'+tileHTML(c,{nocount:1,lock:false})+'</span>'
-      +'<div class="bxgi"><b>'+esc(c.t)+'</b><span>'+esc(c.a)+'</span></div>'
-      +sparkHTML(x.id,90,26,'bxgs')
-      +'<div class="bxgp"><b>'+x.p+' '+coinI+'</b>'+chip(x.chg)+'</div>'
-      +(x.own?'<em class="bxown">×'+x.own+'</em>':'')+'</div>';
-  }
-  /* carte du carrousel */
-  function moverHTML(x,i){
+  /* une ligne du marché : pochette, titre, petite courbe, prix et variation */
+  function rowHTML(x,i,rank){
     var c=C[x.id];
-    return '<div class="bxm" style="--i:'+i+'" data-act="bxsee" data-id="'+x.id+'"><span class="bxmt">'+tileHTML(c,{nocount:1,lock:false})+chip(x.chg)+'</span><b>'+esc(c.t)+'</b><span>'+esc(c.a)+'</span><div class="bxmp"><b>'+x.p+' '+coinI+'</b>'+sparkHTML(x.id,54,20,'bxms')+'</div></div>';
+    return '<div class="bxw" role="button" tabindex="0" style="--i:'+(i||0)+'" data-act="bxsee" data-id="'+x.id+'">'+(rank?'<i class="bxn">'+rank+'</i>':'')
+      +'<span class="bxa">'+tileHTML(c,{nocount:1,lock:false})+'</span><span class="bxx"><b>'+esc(c.t)+'</b><small><i style="background:'+RAR[c.r].c+'"></i>'+esc(c.a)+(x.own?' · ×'+x.own:'')+'</small></span>'
+      +sparkHTML(x.id,56,24,'bxws')+'<span class="bxv"><b>'+x.p+'</b><small class="bxc'+cls(x.chg)+'">'+pct(x.chg)+'</small></span></div>';
   }
+  function rows(L,k){return '<div class="bxL">'+L.map(function(x,i){return rowHTML(x,i,k?i+k:0)}).join('')+'</div>'}
+  /* le son en tête : la seule grande carte de la page */
   function heroHTML(x){
     var c=C[x.id],R=RAR[c.r];
-    return '<div class="bxhero" style="--rc:'+R.c+'" data-act="bxsee" data-id="'+x.id+'"><span class="bxhk"><i class="ldot"></i>Son du moment</span>'
-      +'<div class="bxhm"><span class="bxht">'+tileHTML(c,{nocount:1,lock:false})+'</span><div class="bxhi"><b>'+esc(c.t)+'</b><span>'+esc(c.a)+' · '+R.n+'</span><div class="bxhp"><b>'+x.p+' '+coinI+'</b>'+chip(x.chg)+'</div></div></div>'
-      +sparkHTML(x.id,300,64,'bxhs',1)+'<div class="bxha">'+buyBtn(x,1)+'</div></div>';
-  }
-  function podiumHTML(L){
-    var o=[L[1],L[0],L[2]].filter(Boolean);
-    return '<div class="bxpod">'+o.map(function(x){var k=L.indexOf(x)+1,c=C[x.id];return '<div class="bxpd p'+k+'" data-act="bxsee" data-id="'+x.id+'">'+(k===1?'<span class="bxcrown">'+ICON.star+'</span>':'')+'<span class="bxpt">'+tileHTML(c,{nocount:1,lock:false})+'</span><b>'+esc(c.t)+'</b><span>'+esc(c.a)+'</span><em>'+x.p+' '+coinI+'</em>'+chip(x.chg)+'<i class="bxstep">'+k+'</i></div>'}).join('')+'</div>';
+    return '<div class="bxH" data-act="bxsee" data-id="'+x.id+'"><div class="bxHt"><span class="bxa">'+tileHTML(c,{nocount:1,lock:false})+'</span><span class="bxx"><small>Plus forte hausse</small><b>'+esc(c.t)+'</b><small>'+esc(c.a)+' · '+R.n+'</small></span><span class="bxv"><b>'+x.p+' '+coinI+'</b>'+chip(x.chg)+'</span></div>'
+      +sparkHTML(x.id,300,56,'bxHs',1)+'<div class="bxHa">'+buyBtn(x,1)+'</div></div>';
   }
   function pfRowHTML(x,i){
-    var c=C[x.id],R=RAR[c.r];
-    return '<div class="bxg" style="--i:'+(i||0)+';--rc:'+R.c+'" data-act="bxsee" data-id="'+x.id+'"><span class="bxgt">'+tileHTML(c,{nocount:1,lock:false})+'</span>'
-      +'<div class="bxgi"><b>'+esc(c.t)+'</b><span>'+esc(c.a)+(x.q>1?' · ×'+x.q:'')+'</span></div>'
-      +'<div class="bxgp"><b>'+(x.sell*x.q)+' '+coinI+'</b>'+chip(x.chg)+'</div>'
-      +(x.cost?'<small class="bxcost">Acheté '+x.cost+' · <span class="bxc'+cls(x.sell-x.cost)+'">'+(x.sell-x.cost>=0?'+':'−')+Math.abs(x.sell-x.cost)+'</span></small>':'')+'</div>';
-  }
-  function tickerHTML(){
-    var L=(B.tk||[]).filter(function(x){return x.chg});
-    if(!L.length)L=(B.tk||[]).slice(0,10);
-    if(!L.length)return '<div class="bxtk"><div class="bxtr" style="animation:none"><span class="bxti">Ouverture du marché…</span></div></div>';
-    L=L.slice().sort(function(a,b){return b.chg-a.chg}).slice(0,24);
-    var one=L.map(function(x){var c=C[x.id];return '<span class="bxti"><b>'+esc(c.t)+'</b><em>'+x.p+'</em><i class="bxc'+cls(x.chg)+'">'+(x.chg>0?'▲ ':x.chg<0?'▼ ':'')+pct(x.chg)+'</i></span>'}).join('');
-    return '<div class="bxtk" aria-label="Sons en hausse et en baisse"><div class="bxtr" style="--n:'+L.length+'">'+one+one+'</div></div>';
+    var c=C[x.id],g=x.cost?x.sell-x.cost:0;
+    return '<div class="bxw" role="button" tabindex="0" style="--i:'+(i||0)+'" data-act="bxsee" data-id="'+x.id+'"><span class="bxa">'+tileHTML(c,{nocount:1,lock:false})+'</span><span class="bxx"><b>'+esc(c.t)+'</b><small><i style="background:'+RAR[c.r].c+'"></i>'+esc(c.a)+(x.q>1?' · ×'+x.q:'')+(x.cost?' · acheté '+x.cost:'')+'</small></span>'
+      +'<span class="bxv"><b>'+(x.sell*x.q).toLocaleString('fr-FR')+'</b><small class="bxc'+cls(x.cost?g:x.chg)+'">'+(x.cost?(g>=0?'+':'−')+Math.abs(g):pct(x.chg))+'</small></span></div>';
   }
   function sec(t,sub){return '<div class="bxsec"><b>'+t+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</div>'}
   function bodyHTML(){
     if(B.sub==='pf'){
       var P=B.pf;if(!P)return '<p class="cap">Chargement…</p>';
       var v=P.total0?(P.total-P.total0)*100/P.total0:0;
-      var byR=[0,0,0,0,0,0];P.rows.forEach(function(x){byR[C[x.id].r]+=x.sell*x.q});var tot=byR.reduce(function(a,b){return a+b},0)||1,acc=0;
-      var ring='conic-gradient('+byR.map(function(val,r){var a=acc;acc+=val/tot*360;return RAR[r].c+' '+a.toFixed(1)+'deg '+acc.toFixed(1)+'deg'}).join(',')+')';
-      var sorted=P.rows.slice().sort(function(a,b){return b.chg-a.chg}),best=sorted[0],worst=sorted[sorted.length-1];
-      return '<div class="bxpf"><div class="bxring" style="background:'+ring+'"><span><b>'+P.total.toLocaleString('fr-FR')+'</b><small>wax coins</small></span></div>'
-        +'<div class="bxpfi"><span class="lbl">Valeur de tes sons</span>'+chip(Math.round(v*10)/10)+'<small>sur 24 h</small><span class="lbl" style="margin-top:8px">Résultat Bourse</span><b class="bxc'+cls(P.real)+'">'+(P.real>0?'+':P.real<0?'−':'')+Math.abs(P.real).toLocaleString('fr-FR')+' '+coinI+'</b></div>'
-        +'<div class="bxleg">'+byR.map(function(val,r){return val?'<span><i style="background:'+RAR[r].c+'"></i>'+RAR[r].n+' '+Math.round(val/tot*100)+' %</span>':''}).join('')+'</div></div>'
-        +(best&&worst&&best!==worst?'<div class="bxbw"><div class="bxbwc up" data-act="bxsee" data-id="'+best.id+'"><span class="lbl">Meilleur</span>'+tileHTML(C[best.id],{nocount:1,lock:false})+'<b>'+esc(C[best.id].t)+'</b>'+chip(best.chg)+'</div><div class="bxbwc dn" data-act="bxsee" data-id="'+worst.id+'"><span class="lbl">Pire</span>'+tileHTML(C[worst.id],{nocount:1,lock:false})+'<b>'+esc(C[worst.id].t)+'</b>'+chip(worst.chg)+'</div></div>':'')
-        +sec('Tes sons',P.rows.length+' sons')+(P.rows.length?'<div class="bxgrid">'+P.rows.slice(0,120).map(pfRowHTML).join('')+'</div>':'<p class="cap">Aucun son</p>');
+      var byR=[0,0,0,0,0,0];P.rows.forEach(function(x){byR[C[x.id].r]+=x.sell*x.q});var tot=byR.reduce(function(a,b){return a+b},0)||1;
+      return '<div class="bxP"><small>Valeur de tes sons</small><div class="bxPv"><b>'+P.total.toLocaleString('fr-FR')+' '+coinI+'</b>'+chip(Math.round(v*10)/10)+'</div>'
+        +'<div class="bxPb" aria-hidden="true">'+byR.map(function(val,r){return val?'<i style="flex:'+val+';background:'+RAR[r].c+'"></i>':''}).reverse().join('')+'</div>'
+        +'<div class="bxleg">'+byR.map(function(val,r){return val?'<span><i style="background:'+RAR[r].c+'"></i>'+RAR[r].n+' '+Math.round(val/tot*100)+' %</span>':''}).reverse().join('')+'</div>'
+        +'<div class="bxPr"><span>Gagné en Bourse</span><b class="bxc'+cls(P.real)+'">'+(P.real>0?'+':P.real<0?'−':'')+Math.abs(P.real).toLocaleString('fr-FR')+' '+coinI+'</b></div></div>'
+        +sec('Tes sons',P.rows.length+'')+(P.rows.length?'<div class="bxL">'+P.rows.slice(0,120).map(pfRowHTML).join('')+'</div>':'<p class="cap">Aucun son</p>');
     }
     var ev=typeof liveEv==='function'&&liveEv();
-    var top=(ev?'<button class="bxev" data-act="events" style="--evbg:'+ev.bg+'">'+(window.evAvatars?evAvatars(ev,'sm'):'')+'<span><b>'+esc(ev.n)+'</b><small>'+esc(ev.d)+' · tendance à la Bourse</small></span><i>›</i></button>':'')+'<div class="bxs"><input id="bxq" type="search" placeholder="Chercher un son ou un artiste" value="'+esc(B.q)+'" autocomplete="off"></div>'
-      +'<div class="chips">'+[['hot','Tendances'],['top','Les plus chers'],['mine','Mes sons']].map(function(z){return '<button class="chip" data-act="bxf" data-v="'+z[0]+'" aria-pressed="'+(B.f===z[0]&&!B.q)+'">'+z[1]+'</button>'}).join('')+'</div>';
+    var top=(ev?'<button class="bxev" data-act="events" style="--evbg:'+ev.bg+'">'+(window.evAvatars?evAvatars(ev,'sm'):'')+'<span><b>'+esc(ev.n)+'</b><small>'+esc(ev.d)+' · tendance à la Bourse</small></span><i>›</i></button>':'');
     return top+'<div id="bxl" class="bxlist">'+listHTML()+'</div>'
       +'<p class="cap bxcap">Achat au cours +5 %, revente −5 %. '+(B.meta.pro?'WaxDrop Pro : achats et ventes illimités, Divins compris.':'Encore '+Math.max(0,B.meta.buys)+' achat'+(B.meta.buys>1?'s':'')+' et '+Math.max(0,B.meta.sells)+' vente'+(B.meta.sells>1?'s':'')+' aujourd’hui. Divins et illimité : WaxDrop Pro.')+'</p>';
   }
   function listHTML(){
-    if(!B.list)return '<p class="cap">Chargement…</p>';
+    if(!B.list)return '<div class="bxL bxsk" aria-label="Chargement">'+Array(7).join('<div class="bxw"><span class="bxa"></span><span class="bxx"><b></b><small></small></span></div>')+'</div>';
     var L=B.list;
     if(!L.length)return '<p class="cap">'+(B.q?'Aucun son trouvé':B.f==='mine'?'Aucun son':'Rien pour l’instant')+'</p>';
-    if(B.q||B.f==='mine')return '<div class="bxgrid">'+L.map(function(x,i){return cardHTML(x,i)}).join('')+'</div>';
-    if(B.f==='top')return podiumHTML(L.slice(0,3))+sec('Le classement','du 4e au '+L.length+'e')+'<div class="bxgrid">'+L.slice(3).map(function(x,i){return cardHTML(x,i,i+4)}).join('')+'</div>';
-    var s=L.slice().sort(function(a,b){return b.chg-a.chg}),hero=s[0],up=s.filter(function(x){return x.chg>0&&x!==hero}).slice(0,8),dn=s.filter(function(x){return x.chg<0}).reverse().slice(0,8);
+    if(B.q||B.f==='mine')return rows(L);
+    if(B.f==='top')return rows(L,1);
+    var s=L.slice().sort(function(a,b){return b.chg-a.chg}),hero=s[0],up=s.filter(function(x){return x.chg>0&&x!==hero}).slice(0,5),dn=s.filter(function(x){return x.chg<0}).reverse().slice(0,5);
     var used={};[hero].concat(up,dn).forEach(function(x){if(x)used[x.id]=1});
     var rest=L.filter(function(x){return !used[x.id]});
-    return heroHTML(hero)
-      +(up.length?sec('Ça monte','sur 24 h')+'<div class="bxrow">'+up.map(moverHTML).join('')+'</div>':'')
-      +(dn.length?sec('Ça baisse','sur 24 h')+'<div class="bxrow">'+dn.map(moverHTML).join('')+'</div>':'')
-      +(rest.length?sec('Tout le marché')+'<div class="bxgrid">'+rest.map(function(x,i){return cardHTML(x,i)}).join('')+'</div>':'');
+    return heroHTML(hero)+'<div class="bxduo">'+(up.length?'<section>'+sec('En hausse','24 h')+rows(up)+'</section>':'')+(dn.length?'<section>'+sec('En baisse','24 h')+rows(dn)+'</section>':'')+'</div>'
+      +(rest.length?sec('Tout le marché',rest.length+' sons')+rows(rest):'');
   }
   function ixHTML(){var ix=ECO.ix;return '<span class="wix sm'+(ix>0?' gn':ix===0?' z':'')+'">CAC Son '+(ix>0?'▲':ix<0?'▼':'=')+' '+fr(Math.abs(ix))+' %</span>'}
-  var BG='<div class="bxbg" aria-hidden="true"><i class="g1"></i><i class="g2"></i><svg class="bxcand" viewBox="0 0 400 200" preserveAspectRatio="none">'+(function(){var s='',y=120;for(var i=0;i<26;i++){var o=y,c=Math.max(30,Math.min(170,y+(Math.sin(i*1.7)*22+Math.cos(i*.6)*14))),hi=Math.min(o,c)-6-(i*7%11),lo=Math.max(o,c)+5+(i*5%9),up=c<o;s+='<line x1="'+(i*15+8)+'" x2="'+(i*15+8)+'" y1="'+hi+'" y2="'+lo+'" class="'+(up?'u':'d')+'"/><rect x="'+(i*15+4)+'" y="'+Math.min(o,c)+'" width="8" height="'+Math.max(2,Math.abs(c-o))+'" class="'+(up?'u':'d')+'"/>';y=c}return s})()+'</svg></div>';
   function view(){
-    var head='<div class="vh bxh"><h2>La Bourse</h2>'+ixHTML()+'</div>';
-    var chips='<div class="chips">'+[['mkt','Marché'],['pf','Mon portefeuille']].map(function(z){return '<button class="chip" data-act="bxsub" data-v="'+z[0]+'" aria-pressed="'+(B.sub===z[0])+'">'+z[1]+'</button>'}).join('')+'</div>';
     if(Date.now()-B.t>60e3&&!B.load){if(B.sub==='pf')loadPf();else loadList()}
-    if(!B.tk&&B.sub==='pf'&&!B.tkl){B.tkl=1;sb.rpc('bourse_list',{p_f:'hot',p_q:null,p_r:null}).then(function(r){if(!r.error){B.tk=(r.data.rows||[]).filter(function(x){return C[x.id]});ECO.ix=+r.data.ix||0;var t=$('bxtkw');if(t)t.innerHTML=tickerHTML()}})}
-    return '<div class="view v-shop v-bx">'+BG+head+'<div id="bxtkw">'+tickerHTML()+'</div>'+chips+'<div class="bx" id="bxb">'+bodyHTML()+'</div></div>';
+    return '<div class="view v-shop v-bx"><div class="vh bxh"><h2>Bourse</h2>'+ixHTML()+'</div><div class="seg glass bxtabs">'+[['mkt','Marché'],['pf','Portefeuille']].map(function(z){return '<button data-act="bxsub" data-v="'+z[0]+'" aria-pressed="'+(B.sub===z[0])+'">'+z[1]+'</button>'}).join('')+'</div>'
+      +(B.sub==='mkt'?'<div class="bxs">'+ICON.search+'<input id="bxq" type="search" placeholder="Chercher un son ou un artiste" value="'+esc(B.q)+'" autocomplete="off"></div><div class="chips bxft">'+[['hot','Tendances'],['top','Les plus chers'],['mine','Mes sons']].map(function(z){return '<button class="chip" data-act="bxf" data-v="'+z[0]+'" aria-pressed="'+(B.f===z[0]&&!B.q)+'">'+z[1]+'</button>'}).join('')+'</div>':'')
+      +'<div class="bx" id="bxb">'+bodyHTML()+'</div></div>';
   }
   function paint(){
     if(tab!=='bourse')return;
-    var t=$('bxtkw');if(t)t.innerHTML=tickerHTML();
     var w=document.querySelector('.v-bx .wix');if(w)w.outerHTML=ixHTML();
-    var l=$('bxl');
+    var l=$('bxl'),b=$('bxb');
     if(B.sub==='mkt'&&l&&document.activeElement&&document.activeElement.id==='bxq'){l.innerHTML=listHTML();return}
-    var b=$('bxb');if(b&&quiet())b.innerHTML=bodyHTML();
+    if(b&&quiet()){var y=b.scrollTop;b.innerHTML=bodyHTML();b.scrollTop=y}
   }
   window.vBourse=view;
   window.proLock=function(what){toast(what+' : réservé à WaxDrop Pro');setTimeout(function(){closeFull();shopSub='pass';setTab('shop')},700)};
@@ -312,13 +283,13 @@
   function unscrub(){if(!F)return;F.scrub=false;var tt=$('bxtt');if(tt)tt.hidden=true;drawChart()}
   async function bxSee(id){
     var c=C[id];if(!c)return;
-    closeFull();
+    var same=F&&F.id===id&&$('bxfull');closeFull(1);
     var el=document.createElement('div');el.id='bxfull';el.className='bxfull';el.setAttribute('role','dialog');el.setAttribute('aria-label',c.t);
-    el.innerHTML=BG+'<div class="bxfh"><button class="gbtn sq" data-act="bxclose" aria-label="Retour">'+ICON.back+'</button><span class="lbl">Cours en direct</span><span class="ldot"></span></div>'
+    el.innerHTML='<div class="bxfh"><button class="gbtn sq" data-act="bxclose" aria-label="Retour">'+ICON.back+'</button><b>Cours</b></div>'
       +'<div class="bxfc"><div class="bxid"><div class="sth">'+tileHTML(c,{nocount:1,lock:false})+'</div><div><b>'+esc(c.t)+'</b><small>'+esc(c.a)+'</small><small style="color:'+RAR[c.r].c+'">'+RAR[c.r].n+'</small></div></div>'
       +'<div id="bxd"><p class="cap">Chargement…</p></div></div>';
     document.body.appendChild(el);
-    requestAnimationFrame(function(){el.classList.add('on')});
+    if(same)el.classList.add('on','same');else requestAnimationFrame(function(){el.classList.add('on')});if(!same&&window.MV)MV.vol(el.querySelector('.sth'));
     var r=await sb.rpc('bourse_card',{p_id:id});
     var d=$('bxd');if(!d||!el.isConnected)return;
     if(r.error){d.innerHTML='<p class="cap">'+esc(niceErr(r.error.message))+'</p>';return}
@@ -338,13 +309,14 @@
     ch.addEventListener('pointermove',function(e){if(F&&(F.scrub||e.pointerType==='mouse')){F.scrub=true;scrub(e)}});
     ch.addEventListener('pointerup',unscrub);ch.addEventListener('pointercancel',unscrub);ch.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse')unscrub()});
   }
-  function closeFull(){var el=$('bxfull');if(el)el.remove();F=null}
+  function closeFull(now){var el=$('bxfull');if(el){if(!now&&window.MV)MV.sort(el);else el.remove()}F=null}
   ECO.see=function(id){bxSee(id)};
   ECO.quote=async function(id){var el=$('qte');if(!el)return;var r=await sb.rpc('card_quote',{p_id:id});el=$('qte');if(!el)return;
     if(r.error||!r.data){el.innerHTML='<span>Bourse</span>';return}
     var v=+r.data.chg||0;el.className='qte'+(v>0?' bxup':v<0?' bxdn':'');el.innerHTML='<b>'+r.data.p+'</b><small>wax coins</small><em>'+(v>0?'▲':v<0?'▼':'=')+' '+fr(Math.abs(v))+' %</em>'};
   addEventListener('keydown',function(e){if(e.key==='Escape'&&$('bxfull'))closeFull()});
   addEventListener('resize',function(){if(F)drawChart()});
+  document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.matches&&e.target.matches('.bxw[data-id]'))bxSee(e.target.dataset.id)});
 
   async function trade(op,id,btn){
     var m=B.meta||{};if(!m.pro&&((op==='bsell'&&m.sells<=0)||(op==='bbuy'&&m.buys<=0))){toast(op==='bsell'?'Plus de ventes aujourd’hui (illimité avec WaxDrop Pro)':'Plus d’achats aujourd’hui (illimité avec WaxDrop Pro)');return}

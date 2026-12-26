@@ -12,6 +12,7 @@
     dump.a.forEach(function(x){
       if(!x||!x.n)return;
       if(x.i)CATIMG.a[x.n]=x.i;
+      if(x.p)(CATIMG.p=CATIMG.p||{})[x.n]=x.p;
       var kx=key(x.n);if(x.st&&have[kx])have[kx].st=x.st;
       (x.al||[]).forEach(function(b){if(b.c)CATIMG.b[x.n+'|'+b.t]=b.c});
       if(x.base)return;
@@ -37,7 +38,7 @@
      Seulement si le stockage local marche (sinon la connexion ne survivrait pas au rechargement) et hors retour Google/Discord ou lien reçu par e-mail. */
   var LITE=window.WDLITE=(function(){try{localStorage.setItem('wd-t','1');localStorage.removeItem('wd-t');
     return !localStorage.getItem('sb-ptoncebyqakclxqnmlzk-auth-token')&&!/access_token|refresh_token|[?&#](code|type|error)=/.test(location.search+location.hash)}catch(e){return false}})();
-  var REST=['/app.js','/vendor/supabase.js','/vitrine.js','/cloud.js','/eco.js','/social.js','/vendor/motion.js','/fx.js','/vinyle3d.js','/share.js','/stats.js','/preview.js','/polish.js','/events.js','/labels.js','/joueur.js','/accueil.js','/classeur.js','/revenir.js','/hub.js','/lot4.js','/lot5.js','/sobre.js','/lot6.js','/retouches.js','/retouches2.js','/archives.js'];
+  var REST=['/app.js','/vendor/supabase.js','/vitrine.js','/cloud.js','/eco.js','/social.js','/vendor/motion.js','/fx.js','/vinyle3d.js','/rare.js','/share.js','/stats.js','/preview.js','/polish.js','/events.js','/labels.js','/joueur.js','/accueil.js','/classeur.js','/revenir.js','/hub.js','/lot4.js','/lot5.js','/sobre.js','/lot6.js','/retouches.js','/retouches2.js','/archives.js','/mouv.js'];
   var started=false;
   /* écran de chargement (index.html) : chaque script chargé fait avancer le disque */
   var L=window.WDL,nJS=0;function js(){nJS++;if(L)L.set('js',nJS/REST.length)}

@@ -62,6 +62,7 @@
       noise(t+.03,1.1,{ft:'highpass',f:5500,vol:.07,a:.05,rev:true});tone(NOTE(96),t+.05,.9,{vol:.025,rev:true})})},
     craft:function(){play(function(t){noise(t,1.1,{ft:'bandpass',f:400,fto:5000,q:1.5,vol:.12,a:.8});
       [72,79,84,88,91].forEach(function(n,i){tone(NOTE(n),t+1.0+i*.05,.9,{type:'triangle',vol:.07,rev:true})});tone(120,t+1.0,.4,{to:50,vol:.5})})},
+    beat:function(i,r){play(function(t){tone(120-i*12,t,.5,{to:36,slide:.22,vol:.7,a:.002});noise(t,.09,{f:2600,fto:300,vol:.16,a:.001,rev:true});noise(t+.12,.95,{ft:bandpass,f:500,fto:2600+r*500,q:1.6,vol:.05,a:.8});tone(NOTE([48,51,55][i]||55),t+.02,1.1,{type:triangle,vol:.06,a:.02,rev:true})})},
     level:function(L){play(function(t){var base=[0,72,74,76,79,84][L]||72;tone(NOTE(base),t,.25,{type:'triangle',vol:.1});tone(NOTE(base+7),t+.05,.3,{type:'sine',vol:.06,rev:true})})},
     boom:function(L){play(function(t){
       tone(130,t,.7+L*.12,{to:38,slide:.45,vol:.9,a:.003});
