@@ -1,7 +1,7 @@
 /* WaxDrop : refonte sobre (08/11/2026).
    Pochettes de drops (une image par style, époque et drop spécial, le vinyle qui dépasse, reflet qui suit le doigt ou la souris
    grâce à l'inclinaison de polish.js, coupée en mode léger, si l'appareil demande moins d'animations ou s'il est faible),
-   images d'en-tête et d'écrans vides. Photos générées (Cloudflare Workers AI, FLUX.2 klein) ; Drops, Wax coins, Missions, Amis et pochettes Or, Diamant, Ultra, Tout dessinées en code (tests/images-v71/art.html, 08/11). WebP 2 tailles, chargées à la demande.
+   images d'en-tête et d'écrans vides. Photos générées (Cloudflare Workers AI, FLUX.2 klein) ; Drops, Wax coins, Missions, Amis dessinées en code (tests/images-v71/art.html, 08/11). WebP 2 tailles, chargées à la demande.
    Aucune règle du jeu ni appel serveur ici : seulement de l'affichage. */
 (function(){
   if(typeof S==='undefined')return;
@@ -17,7 +17,7 @@
     if(k.indexOf('era:')===0)return /^(1960|1990|2000|2010|2020)$/.test(k.slice(4))?'era-'+k.slice(4):'sp-tout';
     if(k.indexOf('ni:')===0)return NI[k.slice(3)]?'ni-'+k.slice(3):'sp-tout';
     if(/^(or|diamant|ultra|tout)$/.test(k))return 'sp-'+k;return 'sp-tout'};
-  /* 30/11 : drops de niche, photos de concert à licence libre (crédits : /credits.html) ; couleur de lumière du vinyle par scène */
+  /* 26/12 : photos Pexels pour tous les drops (crédits : /credits.html) ; couleur de lumière du vinyle par scène */
   var NI={'drill-fr':'#7f8cff','drill-uk':'#5fa8ff','drill-us':'#4f7dff','boom-bap':'#e8b04a','old-school':'#ffb35a','underground':'#9aa3b5','cloud-rap':'#a9c8ff','rage':'#ff3b5c','trap-atl':'#c06bff','detroit':'#3fe0ff','memphis':'#d04a4a','sud-us':'#a86bff','g-funk':'#5fd36b','grime':'#7dff9a','rap-belge':'#ffd24a','rap-marseille':'#4fd1ff','afro':'#ffa23a','rnb-alt':'#b46bff','pop-urbaine':'#ff8fc8','plugg':'#ff9ad8','rap-quebecois':'#7fa7ff'};
   for(var nk in NI)COL['ni-'+nk]=NI[nk];
   function col(f){return COL[f.replace(/^(st|sp)-/,'')]||COL[f]||'#ff5f86'}
