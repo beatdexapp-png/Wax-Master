@@ -63,7 +63,9 @@
   var st=document.createElement('style');st.textContent=
     '.clf{display:flex;flex-direction:column;gap:10px}.clf input{height:48px;border-radius:14px;padding:0 14px;border:0;background:var(--soft);color:var(--fg);font:500 16px inherit;width:100%;min-width:0}.clf .row{display:flex;gap:8px}.clf .row .pbtn,.clf .row .gbtn{flex:1}';
   document.head.appendChild(st);
-  var mode='in';
+  /* premier passage sur cet appareil : on propose de créer un compte, sinon de se connecter */
+  var mode=lsGet('bd-uid')?'in':'up';
+  function narrow(){return matchMedia('(max-width:959px)').matches}
   if(!window.supabase||!window.supabase.createClient){showGate('offline');return}
   sb=CL.sb=window.supabase.createClient(SB_URL,SB_KEY);
   if(window.VIT)VIT.load(sb);
@@ -86,9 +88,9 @@
     return '<div class="gfan" aria-hidden="true"><div class="gfi">'+L.map(function(c,i){var R=RAR[c.r]||RAR[0];return '<div class="gcd g'+i+'" data-id="'+e(c.id)+'" style="--im:url(&quot;'+e(c.img)+'&quot;);--rc:'+R.c+'"><i></i><span class="gr">'+e(R.n)+'</span><b>'+e(c.t)+'</b><small>'+e(c.a)+'</small></div>'}).join('')+'</div><i class="gsh"></i></div>';
   }
   function gateStats(){
-    if(typeof CARDS==='undefined'||!CARDS.length)return '';
+    if(typeof CARDS==='undefined'||!CARDS.length)return '';var tt=window.WDTOT||{s:CARDS.length,a:ARTISTS.length};if(window.WDLITE&&!window.WDTOT)return '';
     var f=function(v){return v.toLocaleString('fr-FR')};
-    return '<div class="gstats"><div><b>'+f(Math.floor(CARDS.length/1000)*1000)+'</b><span>sons</span></div><div><b>'+f(ARTISTS.length)+'</b><span>artistes</span></div><div><b>100 %</b><span>gratuit</span></div></div>';
+    return '<div class="gstats"><div><b>'+f(Math.floor(tt.s/1000)*1000)+'</b><span>sons</span></div><div><b>'+f(tt.a)+'</b><span>artistes</span></div><div><b>100 %</b><span>gratuit</span></div></div>';
   }
   /* Google et Discord : les boutons n'apparaissent que si le fournisseur est activé dans Supabase (lu dans /auth/v1/settings).
      Drops de bienvenue : affichés seulement si le serveur les donne vraiment (réglage signup_gift de game_cfg, lisible par tous une fois la migration appliquée). */
@@ -100,14 +102,14 @@
   function gateRefresh(){if(gate.hidden||!gate.innerHTML||(mode!=='in'&&mode!=='up'))return;
     /* on garde ce que le joueur a déjà tapé et l'endroit où il était */
     var y=gate.scrollTop,a=document.activeElement&&document.activeElement.id,v={};['gmail','gpass'].forEach(function(k){var el=document.getElementById(k);if(el)v[k]=el.value});
-    gate.innerHTML=gateHTML();if(window.VIT)VIT.mounted();gate.scrollTop=y;Object.keys(v).forEach(function(k){var el=document.getElementById(k);if(el)el.value=v[k]});if(a){var f=document.getElementById(a);if(f)f.focus({preventScroll:true})}}
+    paintGate();if(window.VIT)VIT.mounted();gate.scrollTop=y;Object.keys(v).forEach(function(k){var el=document.getElementById(k);if(el)el.value=v[k]});if(a){var f=document.getElementById(a);if(f)f.focus({preventScroll:true})}}
   fetch(SB_URL+'/auth/v1/settings',{headers:{apikey:SB_KEY}}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.external){OA={google:!!j.external.google,discord:!!j.external.discord};if(OA.google||OA.discord)gateRefresh()}}).catch(function(){});
   sb.from('game_cfg').select('v').eq('k','signup_gift').limit(1).then(function(r){var n=r&&!r.error&&r.data&&r.data[0]&&r.data[0].v?(r.data[0].v.n|0):0;if(n>0&&n<=50){GIFT=n;gateRefresh()}},function(){});
   function gateInfo(){
     var R=typeof RAR!=='undefined'?RAR:[];
     var steps=[['Ouvre','Un drop gratuit toutes les 10 minutes. 5 vrais sons à chaque fois, tirés au sort : rap, pop, rock, électro, afro, K-pop…'],['Collectionne','Complète les albums et la discographie de tes artistes. Chaque album fini rapporte des wax coins.'],['Échange','Ajoute tes potes, échange tes doubles, crée ou rejoins un label.'],['Joue la Bourse','Chaque son a un cours qui bouge. Achète au bon moment, revends quand il monte.']];
     var faq=[['C’est vraiment gratuit ?','Oui. Tout le jeu est gratuit. WaxDrop Pro est un abonnement optionnel pour ceux qui veulent plus de données et de drops.'],['Il faut un code ou une invitation ?','Non. Crée ton compte avec ton e-mail et joue tout de suite, sur téléphone ou ordinateur.'],['Ça marche sur iPhone ?','Oui, dans Safari. Tu peux l’ajouter à ton écran d’accueil comme une appli.'],['Mes cartes valent de l’argent réel ?','Non. Les wax coins et les cartes restent dans le jeu : pas de NFT, pas de retrait.']];
-    return '<div class="ginfo">'+(window.VIT?VIT.demoHTML():'')+
+    return '<div class="ginfo">'+(window.VIT&&!narrow()?VIT.demoHTML():'')+
       '<section class="gsec"><span class="gk">Comment ça marche</span><h2>Quatre gestes, toute une collection.</h2><ol class="gsteps">'+steps.map(function(x,i){return '<li><b><i>'+(i+1)+'</i>'+x[0]+'</b><span>'+x[1]+'</span></li>'}).join('')+'</ol></section>'+
       (R.length?'<section class="gsec"><span class="gk">Les raretés</span><h2>Plus un son est écouté, plus sa carte est rare.</h2>'+(window.VIT?VIT.rarHTML():'<div class="grar">'+R.map(function(r){return '<div style="--rc:'+r.c+'"><i></i><b>'+e(r.n)+'</b><small>'+e(r.d)+(r.min<Infinity?' de streams':'')+'</small></div>'}).join('')+'</div>')+'</section>':'')+
       '<section class="gsec gduo"><div class="gbox"><span class="gk">La Bourse</span><h3>Un marché vivant</h3><p>Chaque son a un cours. Achète au cours, revends quand il monte. Des limites par jour gardent le marché propre.</p></div>'+
@@ -117,8 +119,10 @@
   }
   function gateHTML(){
     var m='<div class="gm" id="gmsg" role="status">'+e(CL.msg)+'</div>';
-    var hero='<section class="ghero"><div class="gbrand"><i></i>WaxDrop</div><span class="gkick"><i></i>Jeu de cartes musical · gratuit</span>'+
-      '<h1>Ta musique,<br>en <em>cartes</em>.</h1><p>Rap, pop, rock, électro, afro, K-pop, jazz, chanson. Un drop gratuit toutes les 10 minutes, les albums de tes artistes à compléter, tes potes pour échanger.</p>'+gateFan()+gateStats()+(window.VIT?VIT.live()+'<button type="button" class="gtry" data-gtry="1"><i aria-hidden="true"></i>Essayer un drop sans compte</button>':'')+'</section>';
+    /* 26/12 : sur téléphone, le drop d'essai est la première chose de la page, le compte vient après */
+    var info=mode==='in'||mode==='up',demo=info&&window.VIT&&narrow()?VIT.demoHTML():'';
+    var hero='<section class="ghero'+(demo?' gplay':'')+'"><div class="gbrand"><i></i>WaxDrop'+(demo?'<button type="button" class="glog" data-glog="1">Se connecter</button>':'')+'</div><span class="gkick"><i></i>Jeu de cartes musical · gratuit</span>'+
+      '<h1>Ta musique,<br>en <em>cartes</em>.</h1><p>Rap, pop, rock, électro, afro, K-pop, jazz, chanson. Un drop gratuit toutes les 10 minutes, les albums de tes artistes à compléter, tes potes pour échanger.</p>'+(demo||gateFan())+gateStats()+(window.VIT?VIT.live()+(demo?'':'<button type="button" class="gtry" data-gtry="1"><i aria-hidden="true"></i>Essayer un drop sans compte</button>'):'')+'</section>';
     var card='',head='';
     if(mode==='offline')card='<h2>Connexion impossible</h2><p class="gp">Le serveur ne répond pas. Vérifie ta connexion internet puis recharge la page.</p>';
     else if(mode==='pseudo')card='<h2>Choisis ton pseudo</h2><p class="gp">Il apparaît au classement, dans les échanges et sur ton profil.</p><form id="gform" data-m="pseudo"><label for="gpseudo">Pseudo</label><input id="gpseudo" maxlength="20" autocomplete="nickname" placeholder="3 à 20 caractères" required><button class="gb" type="submit">Valider</button>'+m+'</form>';
@@ -135,20 +139,23 @@
         (up?'<p class="gfine">Gratuit, sans carte bancaire. Ta collection est sauvegardée sur tous tes appareils.</p>':'<button class="gl" type="button" data-g="forgot">Mot de passe oublié ?</button>')+m+'</form>';
     }
     gsw=false;
-    var info=mode==='in'||mode==='up';
     return '<div class="gwrap">'+hero+'<section class="gcard">'+head+card+'</section>'+(info?'<a class="gmore" href="#ginfo" data-gmore="1">Comment ça marche<i aria-hidden="true"></i></a>':'')+'</div>'+(info&&window.VIT?VIT.marquee():'')+(info?'<div id="ginfo">'+gateInfo()+'</div>':'');
   }
-  function showGate(m){if(m)mode=m;if(!gate.isConnected)return;gate.innerHTML=gateHTML();gate.hidden=false;if(window.VIT)VIT.mounted()}
+  /* 26/12 : le drop d'essai en cours n'est pas remis à zéro quand la page se redessine */
+  function paintGate(){var o=gate.querySelector('#gdemo .dm:not([data-st="0"])');gate.innerHTML=gateHTML();if(o){var n=gate.querySelector('#gdemo .dm');if(n)n.replaceWith(o)}}
+  function toCard(){var c=gate.querySelector('.gcard');if(c)c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
+  function showGate(m){if(m)mode=m;if(!gate.isConnected)return;paintGate();gate.hidden=false;if(window.VIT)VIT.mounted()}
   function hideGate(){gate.hidden=true;gate.innerHTML='';CL.msg=''}
   function say(t){CL.msg=t;var el=document.getElementById('gmsg')||document.getElementById('clmsg');if(el)el.textContent=t}
   gate.addEventListener('click',async function(ev){
     var mo=ev.target.closest('[data-gmore]');if(mo){ev.preventDefault();var gi=document.getElementById('ginfo');if(gi)gi.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}
-    var oa=ev.target.closest('[data-oa]');if(oa){oa.disabled=true;say('Redirection…');var ro=await sb.auth.signInWithOAuth({provider:oa.dataset.oa,options:{redirectTo:location.origin}});if(ro&&ro.error){oa.disabled=false;say('Connexion avec '+(oa.dataset.oa==='google'?'Google':'Discord')+' indisponible pour le moment')}return}
-    var tp=ev.target.closest('[data-top]');if(tp){gate.scrollTo({top:0,behavior:'smooth'});if(mode==='up')return}
+    var lg=ev.target.closest('[data-glog]');if(lg){if(mode!=='in')showGate('in');toCard();return}
+    var oa=ev.target.closest('[data-oa]');if(oa){if(window.WDI&&WDI.need())return;oa.disabled=true;say('Redirection…');var ro=await sb.auth.signInWithOAuth({provider:oa.dataset.oa,options:{redirectTo:location.origin}});if(ro&&ro.error){oa.disabled=false;say('Connexion avec '+(oa.dataset.oa==='google'?'Google':'Discord')+' indisponible pour le moment')}return}
+    var tp=ev.target.closest('[data-top]');if(tp){if(narrow())setTimeout(toCard,0);else gate.scrollTo({top:0,behavior:'smooth'});if(mode==='up')return}
   });
   gate.addEventListener('click',function(ev){var b=ev.target.closest('[data-g]');if(!b)return;if(b.dataset.g===mode)return;gsw=b.getAttribute('role')==='tab';CL.msg='';showGate(b.dataset.g);var f=document.getElementById('gmail');if(f&&matchMedia('(pointer:fine)').matches)f.focus({preventScroll:true})});
   gate.addEventListener('submit',async function(ev){
-    ev.preventDefault();var f=ev.target;var m=f.dataset.m;var btn=f.querySelector('.gb');if(btn)btn.disabled=true;
+    ev.preventDefault();var f=ev.target;var m=f.dataset.m;if((m==='in'||m==='up')&&window.WDI&&WDI.need())return;var btn=f.querySelector('.gb');if(btn)btn.disabled=true;
     try{
       if(m==='in'||m==='up'){
         var mail=val('gmail'),pass=val('gpass');
@@ -200,6 +207,9 @@
   sb.auth.onAuthStateChange(function(evt,session){
     if(evt==='PASSWORD_RECOVERY')recovery=true;
     var u=session?session.user:null,changed=(u&&u.id)!==(CL.user&&CL.user.id);
+    /* 26/12 : connexion depuis l'accueil allégé : on finit de ranger le catalogue complet, puis on recharge. Rien n'est lu ni sauvegardé avant. */
+    if(u&&window.WDLITE){if(!CL._go){CL._go=1;gate.innerHTML='<div class="gwait" role="status"><i aria-hidden="true"></i><b>Bienvenue</b><span>On prépare tes cartes…</span></div>';
+      Promise.race([window.CATFULL(),new Promise(function(ok){setTimeout(ok,25000)})]).then(function(){location.replace(location.origin+'/')})}return}
     CL.user=u;
     if(!u){loaded=false;CL.pseudo=null;CL.avatar=null;CL.ready=true;showGate(mode==='up'?'up':'in');rerender();return}
     if(changed)setTimeout(function(){pull().then(function(){CL.ready=true;afterLogin();rerender();if(window.ECO)ECO.sync().then(function(){if(ECO.afterLogin)ECO.afterLogin();if(ECO.afterSync)ECO.afterSync()});if(window.MK)MK.kick();if(window.SOC)SOC.kick();if(!reveal)render()})},0);

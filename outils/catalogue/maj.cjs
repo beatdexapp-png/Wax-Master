@@ -26,6 +26,7 @@ const count=d=>d.a.reduce((s,x)=>s+(x.al||[]).reduce((t,b)=>t+(b.tr||[]).length,
   /* vraies pochettes retrouvées à part (07/11/2026) pour les albums et singles que la base n'a pas encore */
   const np=require('./pochettes.cjs').apply(n);if(np)console.log(np+' pochettes ajoutées depuis pochettes.json');
   fs.writeFileSync(FILE,np?JSON.stringify(n):t);
+  execFileSync(process.execPath,[path.join(__dirname,'leger.cjs')],{stdio:'inherit',cwd:ROOT});
   execFileSync(process.execPath,[path.join(ROOT,'outils','seo','gen.cjs')],{stdio:'inherit',cwd:ROOT});
   console.log('Fait. Penser à monter CACHE dans sw.js seulement si d\'autres fichiers du jeu ont changé (catalog.json n\'en a pas besoin).');
 })().catch(e=>{console.error('Échec :',e.message);process.exit(1)});

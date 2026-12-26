@@ -73,7 +73,8 @@
   };
   var hand=null;
   function deal(box){
-    hand=[0,0,0,0,1].map(function(m){return pick(roll(m))}).filter(Boolean);
+    /* pas deux fois le même son dans un essai */
+    var vu={};hand=[0,0,0,0,1].map(function(m){for(var k=0;k<12;k++){var c=pick(roll(m));if(c&&!vu[c.id]){vu[c.id]=1;return c}}return null}).filter(Boolean);
     var row=box.querySelector('.dm-row');
     row.innerHTML=hand.map(function(c,i){var R=rar(c.r);return '<button type="button" class="dm-c" data-dm="flip" data-i="'+i+'" style="--i:'+i+';--rc:'+R.c+'" aria-label="Retourner la carte '+(i+1)+'"><span class="dm-in"><span class="dm-b" aria-hidden="true"><i></i></span><span class="dm-f"><span class="dm-im" style="background-image:url(&quot;'+e(c.img)+'&quot;)"></span><em>'+e(R.n)+'</em><b>'+e(c.t)+'</b><small>'+e(c.a)+'</small></span></span></button>'}).join('');
     box.dataset.st='1';box.querySelector('.dm-h').innerHTML='Touche chaque carte, ou <button type="button" class="dm-all" data-dm="all">tout révéler</button>';
@@ -86,7 +87,7 @@
     box.dataset.st='2';var cb=box.querySelector('.dm-c[data-i="'+hand.indexOf(best)+'"]');if(cb)cb.classList.add('best');
     box.querySelector('.dm-h').textContent='Touche une carte pour écouter son extrait';
     var x=box.querySelector('.dm-end');x.hidden=false;
-    x.innerHTML='<p>Ta meilleure : <b style="color:'+R.c+'">'+e(R.n)+'</b>. Ce drop était pour de faux, rien n’est gardé. Les vrais sont gratuits, un toutes les 10 minutes.</p><div class="dm-bt"><button type="button" class="gb" data-g="up" data-top="1">Créer mon compte</button><button type="button" class="dm-again" data-dm="again">Rejouer</button></div>';
+    x.innerHTML='<p>Ta meilleure : <b style="color:'+R.c+'">'+e(R.n)+'</b>. Ce drop était un essai, il n’est pas gardé. Les vrais sont gratuits, un toutes les 10 minutes.</p><div class="dm-bt"><button type="button" class="gb" data-g="up" data-top="1">Créer mon compte</button><button type="button" class="dm-again" data-dm="again">Rejouer</button></div>';
   }
   function play(b){var c=hand&&hand[+b.dataset.i];if(!c||!window.PV)return;
     if(b.classList.contains('pl')){PV.stop(300);b.classList.remove('pl');return}

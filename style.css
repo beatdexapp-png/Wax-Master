@@ -3163,3 +3163,25 @@ body.lite .v-open .obar .pbtn[data-act=open],body.lite .v-open .obar .pbtn[data-
    (3,5 fois moins de pixels à composer), mêmes rayons à l'écran (masque recalculé : 6 % → 11,25 %, 46 % → 86,25 %). */
 .grays{width:80vmax!important;height:80vmax!important;margin:-40vmax 0 0 -40vmax!important}
 .grays i{-webkit-mask:radial-gradient(closest-side,#000 11.25%,transparent 86.25%);mask:radial-gradient(closest-side,#000 11.25%,transparent 86.25%)}
+
+/* ===== Accueil téléphone (26/12/2026) : le drop d'essai d'abord, le compte ensuite ===== */
+.glog{margin-left:auto;height:44px;padding:0 16px;border:0;border-radius:999px;cursor:pointer;color:#f1f2f6;font:700 14px var(--disp);letter-spacing:0;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+@media (max-width:959px){.gplay .gdemo{order:3;width:100%;min-width:0;gap:0}.gplay .gdemo .gk,.gplay .gdemo h2{display:none}.gplay h1{font-size:clamp(2.3rem,10.5vw,3.4rem)}.gplay .dm{padding:30px 10px 24px;min-height:300px;justify-content:center}.gplay .dm-pk{width:190px;height:190px}.gplay .dm-h{font-size:16px;color:#f1f2f6;font-weight:600}.gcard{scroll-margin-top:16px}}
+.gwait{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#a9afbd;font-size:15px}
+.gwait b{font:800 30px var(--disp);color:#f1f2f6}
+.gwait i{width:120px;height:120px;margin-bottom:12px;border-radius:50%;background:radial-gradient(circle,#ffc23d 0 15%,#0b0c10 16% 18%,transparent 19%),repeating-radial-gradient(circle,#111 0 2px,#1d1e24 2px 5px);background-color:#15161b;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+@media (prefers-reduced-motion:no-preference){.gwait i{animation:ivnsp 1.6s linear infinite}}
+@media (max-width:959px){.gplay .dm-end p,.gplay .dm p{order:0;margin-top:0}}
+@media (max-width:640px){.gplay .dm-row{flex-wrap:wrap;gap:10px}.gplay .dm-c{flex:0 0 calc((100% - 20px)/3);max-width:150px}.gplay .dm-f b{font-size:13px}.gplay .dm-f em{max-width:calc(100% - 12px);white-space:nowrap;letter-spacing:0}}
+/* écrans bas (iPhone avec barre Safari) : la consigne d’installation tient en entier */
+#inst{overflow-y:auto;justify-content:safe center}
+@media (max-height:760px){#inst{gap:16px}#inst .ivn,#inst.inapp .ivn{width:min(38vw,132px);flex:none}#inst h1{font-size:clamp(1.9rem,8.5vw,2.6rem)}}
+/* les étapes sont toujours visibles : leur animation d’entrée restait bloquée à zéro quand l’écran s’ouvre après un clic (Safari) */
+#inst .isteps li{animation:none}
+/* vinyle 3D */
+.pl>canvas.v3{position:absolute;left:-18%;top:-18%;width:136%;height:136%;z-index:1;pointer-events:none}
+.op.g3 .bv,.op.g3 .slv{visibility:hidden;animation:none!important;transition:none}
+.op.g3 .bv *{animation:none!important;filter:none!important}
+.op.g3.charge .pl,.op.g3.bo .pl{filter:none}
+.op.g3.brk canvas.v3{opacity:0}
+.shards .shl{border-radius:50%}

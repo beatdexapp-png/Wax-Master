@@ -32,13 +32,18 @@
   }
   /* Le catalogue (plusieurs Mo) est rangé dans IndexedDB, sans la limite d'environ 5 Mo du stockage local de Safari.
      Le reste de l'app ne démarre qu'une fois le catalogue chargé, pour que tous les artistes soient là dès l'ouverture. */
-  var REST=['/app.js','/vendor/supabase.js','/vitrine.js','/cloud.js','/eco.js','/social.js','/vendor/motion.js','/fx.js','/share.js','/stats.js','/preview.js','/polish.js','/events.js','/labels.js','/joueur.js','/accueil.js','/classeur.js','/revenir.js','/hub.js','/lot4.js','/lot5.js','/sobre.js','/lot6.js','/retouches.js','/retouches2.js','/archives.js'];
+  /* 26/12 : visiteur sans compte = petite sélection (catalog-lite.json) pour voir l'accueil et essayer un drop tout de suite.
+     Le vrai catalogue se télécharge pendant ce temps ; à la connexion, cloud.js recharge la page avec le catalogue complet déjà rangé.
+     Seulement si le stockage local marche (sinon la connexion ne survivrait pas au rechargement) et hors retour Google/Discord ou lien reçu par e-mail. */
+  var LITE=window.WDLITE=(function(){try{localStorage.setItem('wd-t','1');localStorage.removeItem('wd-t');
+    return !localStorage.getItem('sb-ptoncebyqakclxqnmlzk-auth-token')&&!/access_token|refresh_token|[?&#](code|type|error)=/.test(location.search+location.hash)}catch(e){return false}})();
+  var REST=['/app.js','/vendor/supabase.js','/vitrine.js','/cloud.js','/eco.js','/social.js','/vendor/motion.js','/fx.js','/vinyle3d.js','/share.js','/stats.js','/preview.js','/polish.js','/events.js','/labels.js','/joueur.js','/accueil.js','/classeur.js','/revenir.js','/hub.js','/lot4.js','/lot5.js','/sobre.js','/lot6.js','/retouches.js','/retouches2.js','/archives.js'];
   var started=false;
   /* écran de chargement (index.html) : chaque script chargé fait avancer le disque */
   var L=window.WDL,nJS=0;function js(){nJS++;if(L)L.set('js',nJS/REST.length)}
   function boot(){if(started)return;started=true;if(L){L.set('cat',1);L.say('Préparation du jeu')}
     REST.forEach(function(src){var el=document.createElement('script');el.src=src;el.async=false;el.onload=el.onerror=js;document.body.appendChild(el)});
-    setTimeout(refresh,4000)}
+    if(!LITE)setTimeout(refresh,4000)}
   function db(){return new Promise(function(ok,ko){if(!window.indexedDB)return ko(new Error('idb'));var r=indexedDB.open('waxdrop',1);
     r.onupgradeneeded=function(){r.result.createObjectStore('kv')};r.onsuccess=function(){ok(r.result)};r.onerror=function(){ko(r.error)}})}
   function idbGet(k){return db().then(function(d){return new Promise(function(ok,ko){var q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=function(){ok(q.result||null)};q.onerror=function(){ko(q.error)}})})}
@@ -53,20 +58,40 @@
     var rd=r.body.getReader(),dec=new TextDecoder(),parts=[],n=0;
     return (function pump(){return rd.read().then(function(x){if(x.done){parts.push(dec.decode());var t=parts.join('');try{localStorage.setItem('wd-catlen',String(n))}catch(e){}return t}
       n+=x.value.length;parts.push(dec.decode(x.value,{stream:true}));L.set('cat',Math.min(.97,n/tot));return pump()})})()}
-  function stat(live){return fetch('/catalog.json',{cache:'no-cache'}).then(function(r){return r.ok?body(r,live):null}).then(function(t){return t&&t.length>1000&&t[0]==='{'?t:null}).catch(function(){return null})}
+  /*DEC*/function dec(t){var A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',M={},H='0123456789abcdef',i;for(i=0;i<64;i++)M[A[i]]=i;
+    return t.replace(/([\x01\x02])(.{22})/g,function(_,k,b){var h='',j=0,x,y;
+      for(;j<20;j+=2){x=M[b[j]];y=M[b[j+1]];h+=H[x>>2]+H[(x&3)<<2|y>>4]+H[y&15]}x=M[b[20]];y=M[b[21]];h+=H[x>>2]+H[(x&3)<<2|y>>4];
+      return k==='\x02'?h:h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)})}/*FIN*/
+  /* version courte d'abord (un quart plus légère), l'ancien fichier en secours */
+  function stat(live){return fetch('/catalog-c.txt',{cache:'no-cache'}).then(function(r){return r.ok?body(r,live):null}).then(function(t){t=t&&t.length>1000&&t[0]==='{'?dec(t):null;if(t)JSON.parse(t);return t}).catch(function(){return null}).then(function(t){return t||stat0(live)})}
+  function stat0(live){return fetch('/catalog.json',{cache:'no-cache'}).then(function(r){return r.ok?body(r,live):null}).then(function(t){return t&&t.length>1000&&t[0]==='{'?t:null}).catch(function(){return null})}
   function get(){return stat(1).then(function(t){return t||rpc()})}
   function rpc(){return fetch(URL+'/rest/v1/rpc/catalog_dump2',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:'{}'}).then(function(r){return r.ok?r.text():null}).catch(function(){return null})}
   /* réécrit IndexedDB seulement si le catalogue a changé */
-  function refresh(){stat().then(function(t){if(!t)return;idbGet(CK).then(function(o){if(o!==t)return idbSet(CK,t)}).catch(function(){idbSet(CK,t).catch(function(){})})})}
+  /* 26/12 : on compare d'abord l'empreinte (quelques octets) ; le catalogue n'est repris que s'il a changé */
+  var HK='wd-cath';
+  function ver(){return fetch('/catalog-v.json',{cache:'no-cache'}).then(function(r){return r.ok?r.json():null}).then(function(j){return j&&j.h||null}).catch(function(){return null})}
+  function mark(h){try{if(h)localStorage.setItem(HK,h)}catch(e){}}
+  function refresh(){ver().then(function(h){var k=null;try{k=localStorage.getItem(HK)}catch(e){}if(h&&h===k)return;
+    return stat().then(function(t){if(!t)return;return idbGet(CK).then(function(o){if(o!==t)return idbSet(CK,t)},function(){return idbSet(CK,t)}).then(function(){mark(h)})})}).catch(function(){})}
+  /* visiteur : le catalogue complet est rangé en arrière-plan. Renvoie toujours une promesse qui se termine. */
+  var fullP=null;window.CATFULL=function(){return fullP||(fullP=idbGet(CK).catch(function(){return null}).then(function(o){if(o)return;
+    return ver().then(function(h){return stat().then(function(t){if(t)return idbSet(CK,t).then(function(){mark(h)})})})}).catch(function(){}))};
   function use(t){if(!t||started)return;try{merge(JSON.parse(t))}catch(e){}}
+  if(LITE){var gl=setTimeout(boot,3000);
+    fetch('/catalog-lite.json').then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&!started){window.WDTOT=j.tot;merge(j);window.CATOK=false;window.CATV=null}}).catch(function(){}).then(function(){clearTimeout(gl);boot()});
+    /* économie de données : on attend que la personne se connecte */
+    var cn=navigator.connection;if(!(cn&&(cn.saveData||/(^|-)2g$/.test(cn.effectiveType||''))))setTimeout(function(){window.CATFULL()},2500);
+    return}
   /* ancienne version : catalogue dans localStorage, on le déplace */
   var old=null;try{old=localStorage.getItem(CK)}catch(e){}
   if(old){use(old);boot();idbSet(CK,old).then(function(){try{localStorage.removeItem(CK)}catch(e){}}).catch(function(){});return}
   var guard=setTimeout(boot,2500);
   idbGet(CK).then(function(t){
     if(t){use(t);clearTimeout(guard);boot();return}
-    /* premier lancement : on attend le catalogue au plus 4 s */
-    clearTimeout(guard);var g2=setTimeout(boot,4000);
+    /* premier lancement d'un joueur connecté : on attend le catalogue au plus 12 s (le bouton « Passer » reste là).
+       Avant : 4 s, et sur réseau lent toute la session se jouait avec un catalogue incomplet. */
+    clearTimeout(guard);var g2=setTimeout(boot,12000);
     get().then(function(t2){if(t2){use(t2);idbSet(CK,t2).catch(function(){})}clearTimeout(g2);boot()});
   }).catch(function(){clearTimeout(guard);boot()});
 })();

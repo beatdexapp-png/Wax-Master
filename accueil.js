@@ -51,6 +51,10 @@
     clearInterval(iv);open(0);
   },1000);
 
+  /* 26/12 : installation proposée une seule fois, quand le joueur a déjà ouvert 5 drops et n'est pas en train d'en ouvrir un */
+  var iw=setInterval(function(){if(!window.WDI||!WDI.offer){clearInterval(iw);return}
+    if(!ready()||packs()<5||(typeof reveal!=='undefined'&&reveal))return;clearInterval(iw);WDI.offer()},4000);
+
   /* ---------- quête « Première soirée » ---------- */
   function questOn(){var q=ls(K_QUEST);return q!=='fin'&&q!=='off'&&packs()<GOAL+1}
   function readyMission(){try{var d=day();return todayMissions().filter(function(m){return !d.cl[m.k]&&(d[m.k]||0)>=m.n})[0]||null}catch(e){return null}}
